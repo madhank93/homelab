@@ -86,9 +86,7 @@ func NewCS2Chart(scope constructs.Construct, id string, namespace string) cdk8s.
 		Data:     &map[string]*string{cfgFile: jsii.String(cfgBody)},
 	})
 
-	kit.SecretProviderClass(chart, "cs2-secrets", "cs2", []string{"RCON_PASSWORD", "JOIN_PASSWORD"}, "cs2-secrets",
-		kit.Sync{Object: "RCON_PASSWORD", Key: "RCON_PASSWORD"},
-		kit.Sync{Object: "JOIN_PASSWORD", Key: "JOIN_PASSWORD"})
+	kit.SecretProviderClass(chart, "cs2-secrets", "cs2", []string{"RCON_PASSWORD", "JOIN_PASSWORD"}, "")
 
 	k8s.NewKubeServiceAccount(chart, jsii.String("cs2-sa"), &k8s.KubeServiceAccountProps{
 		Metadata: &k8s.ObjectMeta{Name: jsii.String("cs2")},
@@ -123,14 +121,6 @@ func NewCS2Chart(scope constructs.Construct, id string, namespace string) cdk8s.
 		},
 	})
 
-	secretEnv := func(name, key string) *k8s.EnvVar {
-		return &k8s.EnvVar{
-			Name: jsii.String(name),
-			ValueFrom: &k8s.EnvVarSource{
-				SecretKeyRef: &k8s.SecretKeySelector{Name: jsii.String("cs2-secrets"), Key: jsii.String(key)},
-			},
-		}
-	}
 	env := func(name, value string) *k8s.EnvVar {
 		return &k8s.EnvVar{Name: jsii.String(name), Value: jsii.String(value)}
 	}
@@ -155,13 +145,21 @@ func NewCS2Chart(scope constructs.Construct, id string, namespace string) cdk8s.
 					SecurityContext: &k8s.PodSecurityContext{FsGroup: jsii.Number(1000)},
 					// Copied rather than mounted: the entrypoint runs `sed -i` over
 					// every gamemode_*.cfg, which fails on a read-only ConfigMap file.
+					// The passwords are appended to the gamemode server cfg, which runs
+					// last on map load, because the image's env vars put them in argv.
 					InitContainers: &[]*k8s.Container{{
-						Name:    jsii.String("server-cfg"),
-						Image:   jsii.String(config.ContainerImage("cs2").Ref()),
-						Command: &[]*string{jsii.String("sh"), jsii.String("-c"), jsii.String("mkdir -p \"$0\" && cp /cs2-config/* \"$0\"/"), jsii.String(cs2InstallDir + "/game/csgo/cfg")},
+						Name:  jsii.String("server-cfg"),
+						Image: jsii.String(config.ContainerImage("cs2").Ref()),
+						Command: &[]*string{
+							jsii.String("sh"), jsii.String("-c"), jsii.String(
+								`mkdir -p "$0" && cp /cs2-config/* "$0"/ && ` +
+									`printf 'rcon_password "%s"\nsv_password "%s"\n' "$(cat /mnt/secrets/RCON_PASSWORD)" "$(cat /mnt/secrets/JOIN_PASSWORD)" >> "$0/$1"`),
+							jsii.String(cs2InstallDir + "/game/csgo/cfg"), jsii.String(cfgFile),
+						},
 						VolumeMounts: &[]*k8s.VolumeMount{
 							dataMount,
 							{Name: jsii.String("config"), MountPath: jsii.String("/cs2-config")},
+							kit.SecretsMount(),
 						},
 					}},
 					Containers: &[]*k8s.Container{{
@@ -180,8 +178,10 @@ func NewCS2Chart(scope constructs.Construct, id string, namespace string) cdk8s.
 							env("CS2_MAXPLAYERS", fmt.Sprint(cfg.Server.MaxPlayers)),
 							// Hibernation when empty is a known crash source in this image.
 							env("CS2_SERVER_HIBERNATE", "0"),
-							secretEnv("CS2_RCONPW", "RCON_PASSWORD"),
-							secretEnv("CS2_PW", "JOIN_PASSWORD"),
+							// Empty overrides the image's "changeme" default and keeps
+							// both passwords off the command line; server-cfg sets them.
+							env("CS2_RCONPW", ""),
+							env("CS2_PW", ""),
 						},
 						Resources: &k8s.ResourceRequirements{
 							Requests: &map[string]k8s.Quantity{
@@ -193,10 +193,7 @@ func NewCS2Chart(scope constructs.Construct, id string, namespace string) cdk8s.
 								"memory": k8s.Quantity_FromString(jsii.String("4Gi")),
 							},
 						},
-						VolumeMounts: &[]*k8s.VolumeMount{
-							dataMount,
-							kit.SecretsMount(),
-						},
+						VolumeMounts: &[]*k8s.VolumeMount{dataMount},
 					}},
 					Volumes: &[]*k8s.Volume{
 						{

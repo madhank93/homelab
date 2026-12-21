@@ -30,7 +30,7 @@ A single-replica CS2 dedicated server on the [joedwards32/cs2](https://github.co
 | Server cfg | init container copies the ConfigMap into `game/csgo/cfg` | The entrypoint runs `sed -i` over cfg files, which fails on a read-only mount |
 | Resources | requests `2000m` / `2Gi`, limits `4000m` / `4Gi` | |
 
-OpenBao keys at `secret/cs2`: `RCON_PASSWORD`, `JOIN_PASSWORD`, seeded by `just openbao-setup` and mirrored into the `cs2-secrets` Secret.
+OpenBao keys at `secret/cs2`: `RCON_PASSWORD`, `JOIN_PASSWORD`, seeded by `just openbao-setup` and mounted as files by the CSI driver. An init container appends both to the gamemode server cfg, which the server runs last on map load, so neither password appears in the server's command line. Restart the pod after changing either one.
 
 ### Server settings
 
