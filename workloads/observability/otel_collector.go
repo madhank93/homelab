@@ -96,8 +96,18 @@ func NewOtelCollectorChart(scope constructs.Construct, id string, namespace stri
 					"insecure_skip_verify": true,
 				},
 			},
-			"exporters":  commonExporters,
-			"processors": commonProcessors,
+			"exporters": commonExporters,
+			"processors": map[string]any{
+				"batch":          commonProcessors["batch"],
+				"memory_limiter": commonProcessors["memory_limiter"],
+				// hostmetrics carries no resource attributes, so without a node label
+				// every agent would write the same series.
+				"resource/node": map[string]any{
+					"attributes": []map[string]any{{
+						"key": "k8s.node.name", "value": "${env:K8S_NODE_NAME}", "action": "insert",
+					}},
+				},
+			},
 			"service": map[string]any{
 				"extensions": []string{"health_check", "file_storage"},
 				"pipelines": map[string]any{
@@ -108,7 +118,7 @@ func NewOtelCollectorChart(scope constructs.Construct, id string, namespace stri
 					},
 					"metrics": map[string]any{
 						"receivers":  []string{"kubeletstats", "hostmetrics"},
-						"processors": []string{"memory_limiter", "k8sattributes", "batch"},
+						"processors": []string{"memory_limiter", "k8sattributes", "resource/node", "batch"},
 						"exporters":  []string{"prometheusremotewrite"},
 					},
 				},
