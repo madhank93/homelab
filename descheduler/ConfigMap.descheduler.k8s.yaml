@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: descheduler
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: descheduler
+    app.kubernetes.io/version: 0.37.0
+    helm.sh/chart: descheduler-0.37.0
+  name: descheduler
+  namespace: descheduler
+data:
+  policy.yaml: |
+    apiVersion: "descheduler/v1alpha2"
+    kind: "DeschedulerPolicy"
+    profiles:
+    - name: default
+      pluginConfig:
+      - args:
+          namespaceLabelSelector:
+            matchExpressions:
+            - key: kubernetes.io/metadata.name
+              operator: NotIn
+              values:
+              - kube-system
+              - longhorn
+              - longhorn-system
+              - openbao
+              - n8n
+              - harbor
+              - cnpg-system
+              - cnpg-operator
+              - netbird
+              - ollama
+              - cs2
+              - adguard
+          nodeFit: true
+          podProtections:
+            extraEnabled:
+            - PodsWithPVC
+        name: DefaultEvictor
+      - args:
+          evictionLimits:
+            node: 5
+          targetThresholds:
+            cpu: 60
+            memory: 60
+            pods: 60
+          thresholds:
+            cpu: 20
+            memory: 20
+            pods: 20
+          useDeviationThresholds: false
+        name: LowNodeUtilization
+      - args:
+          constraints:
+          - DoNotSchedule
+          - ScheduleAnyway
+        name: RemovePodsViolatingTopologySpreadConstraint
+      - args:
+          minPodLifetimeSeconds: 3600
+        name: RemoveFailedPods
+      plugins:
+        balance:
+          enabled:
+          - LowNodeUtilization
+          - RemovePodsViolatingTopologySpreadConstraint
+        deschedule:
+          enabled:
+          - RemoveFailedPods

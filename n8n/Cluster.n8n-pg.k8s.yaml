@@ -1,0 +1,22 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: n8n-pg
+  namespace: n8n
+spec:
+  bootstrap:
+    initdb:
+      database: n8n
+      owner: n8n
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+  instances: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  storage:
+    size: 10Gi
+    storageClass: longhorn

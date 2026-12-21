@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cs2
+  namespace: cs2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cs2
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      labels:
+        app: cs2
+    spec:
+      containers:
+        - env:
+            - name: CS2_SERVERNAME
+              value: homelab LAN
+            - name: CS2_LAN
+              value: "1"
+            - name: CS2_GAMEALIAS
+              value: competitive
+            - name: CS2_MAPGROUP
+              value: mg_active
+            - name: CS2_STARTMAP
+              value: de_inferno
+            - name: CS2_MAXPLAYERS
+              value: "10"
+            - name: CS2_SERVER_HIBERNATE
+              value: "0"
+            - name: CS2_RCONPW
+              value: ""
+            - name: CS2_PW
+              value: ""
+          image: joedwards32/cs2:5.0.1
+          name: cs2
+          ports:
+            - containerPort: 27015
+              name: game
+              protocol: UDP
+            - containerPort: 27015
+              name: rcon
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 4000m
+              memory: 4Gi
+            requests:
+              cpu: 2000m
+              memory: 2Gi
+          volumeMounts:
+            - mountPath: /home/steam/cs2-dedicated
+              name: data
+      initContainers:
+        - command:
+            - sh
+            - -c
+            - mkdir -p "$0" && cp /cs2-config/* "$0"/ && printf 'rcon_password "%s"\nsv_password "%s"\n' "$(cat /mnt/secrets/RCON_PASSWORD)" "$(cat /mnt/secrets/JOIN_PASSWORD)" >> "$0/$1"
+            - /home/steam/cs2-dedicated/game/csgo/cfg
+            - gamemode_competitive_server.cfg
+          image: joedwards32/cs2:5.0.1
+          name: server-cfg
+          volumeMounts:
+            - mountPath: /home/steam/cs2-dedicated
+              name: data
+            - mountPath: /cs2-config
+              name: config
+            - mountPath: /mnt/secrets
+              name: openbao-secrets
+              readOnly: true
+      securityContext:
+        fsGroup: 1000
+      serviceAccountName: cs2
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: cs2-data
+        - configMap:
+            name: cs2-config
+          name: config
+        - csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: cs2-secrets
+          name: openbao-secrets

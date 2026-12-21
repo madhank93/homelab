@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/component: dcgm-exporter
+    app.kubernetes.io/instance: dcgm-exporter
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dcgm-exporter
+    app.kubernetes.io/version: 4.10.0
+    helm.sh/chart: dcgm-exporter-4.10.0
+  name: dcgm-exporter-config
+  namespace: nvidia-gpu-operator
+data:
+  config.yaml: |
+    metrics:
+    - enrichment:
+        container: false
+        dra: false
+        hpc_jobs: false
+        kubernetes: auto
+      every: 30s
+      file: /etc/dcgm-exporter/chart/metrics/default-counters.csv
+      name: default
+    observability:
+      metrics:
+        enabled: false
+    outputs:
+      prometheus:
+        listen: :9400
+        schema: dcgm/v1
+        type: prometheus
+    server:
+      listen_health: :9401
+      max_concurrent_scrapes: 16
+    sources:
+      dcgm:
+        detect_mig_changes:
+          enabled: true
+          every: 10s
+        hostengine_unreachable_timeout: 5m
+        watch:
+          max_keep_age: 10m
+          max_keep_samples: 0
+    version: 2

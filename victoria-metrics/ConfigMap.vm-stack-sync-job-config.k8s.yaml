@@ -1,0 +1,205 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/component: syncJob
+    app.kubernetes.io/instance: victoria-metrics
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-k8s-stack
+    app.kubernetes.io/version: v0.0.20
+    helm.sh/chart: victoria-metrics-k8s-stack-0.101.0
+  name: vm-stack-sync-job-config
+  namespace: victoria-metrics
+data:
+  config.yaml: |
+    common:
+      clusterLabel: "cluster"
+      multicluster: false
+    dashboards:
+      common:
+        grafana:
+          labelName: "grafana_dashboard"
+          labelValue: "1"
+          datasource: "prometheus"
+          datasourceUID: "VictoriaMetrics"
+      dashboards: 
+        etcd:
+          variables:
+            k8s_cluster:
+              query: label_values(etcd_server_has_leader, cluster)
+        grafana-overview:
+          enabled: false
+        k8s-resources-multicluster:
+          enabled: false
+        k8s-resources-windows-cluster:
+          enabled: false
+        k8s-resources-windows-namespace:
+          enabled: false
+        k8s-resources-windows-pod:
+          enabled: false
+        k8s-windows-cluster-rsrc-use:
+          enabled: false
+        k8s-windows-node-rsrc-use:
+          enabled: false
+        node-exporter-full:
+          variables:
+            cluster:
+              query: label_values(node_uname_info, cluster)
+        nodes-aix:
+          enabled: false
+        nodes-darwin:
+          enabled: false
+        prometheus:
+          enabled: false
+        prometheus-remote-write:
+          enabled: false
+        proxy:
+          enabled: false
+        victorialogs-cluster:
+          variables:
+            k8s_cluster:
+              query: label_values(vm_app_version, cluster)
+        victorialogs-single-node:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victorialogs-vlagent:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victoriametrics-cluster:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victoriametrics-operator:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victoriametrics-single-node:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victoriametrics-vmagent:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victoriametrics-vmalert:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victoriatraces-cluster:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+        victoriatraces-single-node:
+          variables:
+            cluster:
+              query: label_values(vm_app_version, cluster)
+      sources: 
+        - enabled: true
+          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/etcd/dashboards/etcd.json
+        - url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/main/manifests/grafana-dashboardDefinitions.yaml
+        - enabled: true
+          url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-system-api-server.json
+        - enabled: true
+          url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-system-coredns.json
+        - url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-global.json
+        - url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-namespaces.json
+        - url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-nodes.json
+        - url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-pods.json
+        - enabled: true
+          url: https://raw.githubusercontent.com/rfmoz/grafana-dashboards/master/prometheus/node-exporter-full.json
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/master/dashboards/victorialogs-cluster.json
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/master/dashboards/victorialogs.json
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/master/dashboards/vlagent.json
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/backupmanager.json
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/victoriametrics-cluster.json
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/operator.json
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/victoriametrics.json
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/vmagent.json
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/dashboards/vmalert.json
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaTraces/master/dashboards/victoriatraces-cluster.json
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaTraces/master/dashboards/victoriatraces.json
+    rules:
+      common:
+        runbookUrl: "https://runbooks.prometheus-operator.dev/runbooks"
+        grafanaUrl: "http://"
+        group: 
+          spec: {}
+        rule: 
+          spec:
+            annotations: {}
+            labels: {}
+        alerting: 
+          spec:
+            annotations: {}
+            labels: {}
+        recording: 
+          spec:
+            annotations: {}
+            labels: {}
+      groups: 
+        alertmanager.rules:
+          labelRewrites:
+            job:
+              match: alertmanager-main
+              value: vmalertmanager-.*
+            namespace:
+              match: alertmanager-main
+              value: victoria-metrics
+        kube-prometheus-general.rules:
+          enabled: false
+        kubernetes-apps:
+          labelRewrites:
+            namespace:
+              match: kube-state-metrics
+              value: .*
+        kubernetes-storage:
+          labelRewrites:
+            namespace:
+              match: kubelet
+              value: .*
+      sources: 
+        - enabled: true
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/main/manifests/alertmanager-prometheusRule.yaml
+        - enabled: true
+          url: https://raw.githubusercontent.com/monitoring-mixins/website/master/assets/etcd/alerts.yaml
+        - enabled: true
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/main/manifests/kubeStateMetrics-prometheusRule.yaml
+        - url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/main/manifests/kubePrometheus-prometheusRule.yaml
+        - url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/main/manifests/kubernetesControlPlane-prometheusRule.yaml
+        - enabled: true
+          url: https://raw.githubusercontent.com/prometheus-operator/kube-prometheus/main/manifests/nodeExporter-prometheusRule.yaml
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/master/deployment/docker/rules/alerts-vlogs.yml
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaTraces/master/deployment/docker/rules/alerts-vtraces.yml
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/master/deployment/docker/rules/alerts-vlagent.yml
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/master/deployment/docker/rules/alerts-health.yml
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/deployment/docker/rules/alerts-vmagent.yml
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/deployment/docker/rules/alerts-vmalert.yml
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/deployment/docker/rules/alerts-cluster.yml
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/deployment/docker/rules/alerts-health.yml
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/operator/master/config/alerting/vmoperator-rules.yaml
+        - enabled: true
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/master/deployment/docker/rules/alerts-single-node.yml
+        - enabled: false
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaTraces/master/deployment/docker/rules/alerts-health.yml

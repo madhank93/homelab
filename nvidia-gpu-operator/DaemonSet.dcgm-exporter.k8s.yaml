@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  labels:
+    app.kubernetes.io/component: dcgm-exporter
+    app.kubernetes.io/instance: dcgm-exporter
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dcgm-exporter
+    app.kubernetes.io/version: 4.10.0
+    helm.sh/chart: dcgm-exporter-4.10.0
+  name: dcgm-exporter
+  namespace: nvidia-gpu-operator
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: dcgm-exporter
+      app.kubernetes.io/instance: dcgm-exporter
+      app.kubernetes.io/name: dcgm-exporter
+  template:
+    metadata:
+      annotations:
+        checksum/config: f474d5cbfbb9284875d03472fbfc562ff3f812418530127e9973e7587a50cb7a
+      labels:
+        app.kubernetes.io/component: dcgm-exporter
+        app.kubernetes.io/instance: dcgm-exporter
+        app.kubernetes.io/name: dcgm-exporter
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.present
+                    operator: In
+                    values:
+                      - "true"
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: DCGM_EXPORTER_CONFIG_FILE
+              value: /etc/dcgm-exporter/chart/config/config.yaml
+          image: nvcr.io/nvidia/k8s/dcgm-exporter:4.10.0
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+              scheme: HTTP
+            periodSeconds: 5
+          name: exporter
+          ports:
+            - containerPort: 9400
+              name: metrics
+            - containerPort: 9401
+              name: health
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+              scheme: HTTP
+          resources:
+            limits:
+              cpu: 200m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 100Mi
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - SYS_ADMIN
+              drop:
+                - ALL
+            runAsNonRoot: false
+            runAsUser: 0
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: /healthz
+              port: health
+              scheme: HTTP
+            periodSeconds: 5
+          volumeMounts:
+            - mountPath: /var/lib/kubelet/pod-resources
+              name: pod-gpu-resources
+              readOnly: true
+            - mountPath: /etc/dcgm-exporter/chart/config
+              name: dcgm-exporter-config
+            - mountPath: /etc/dcgm-exporter/chart/metrics
+              name: dcgm-exporter-metrics
+              readOnly: true
+      hostPID: false
+      priorityClassName: system-node-critical
+      runtimeClassName: nvidia
+      serviceAccountName: dcgm-exporter
+      tolerations:
+        - effect: NoSchedule
+          key: dedicated
+          operator: Equal
+          value: ai
+      volumes:
+        - hostPath:
+            path: /var/lib/kubelet/pod-resources
+          name: pod-gpu-resources
+        - configMap:
+            defaultMode: 436
+            items:
+              - key: config.yaml
+                path: config.yaml
+            name: dcgm-exporter-config
+          name: dcgm-exporter-config
+        - configMap:
+            items:
+              - key: metrics
+                path: default-counters.csv
+            name: dcgm-exporter-metrics
+          name: dcgm-exporter-metrics
+  updateStrategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
