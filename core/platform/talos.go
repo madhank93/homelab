@@ -141,6 +141,7 @@ cluster:
       - name: iscsi_tcp
       - name: iscsi_generic
       - name: configfs
+      - name: virtio_balloon
 `, cl.Subnet)
 
 	// Applied on top of workerPatch; Talos appends the module list. The

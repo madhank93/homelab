@@ -5,7 +5,7 @@ description: "Homelab Pulumi (Golang) conventions for core/ — stack routing in
 
 # Homelab Pulumi
 
-One Go program, five stacks. Changes here hit live infrastructure (etcd-member VMs, cluster PKI, public DNS), so the job is to keep `preview` boring.
+One Go program, seven stacks. Changes here hit live infrastructure (etcd-member VMs, cluster PKI, public DNS), so the job is to keep `preview` boring.
 
 ## Hard rules
 
@@ -25,6 +25,8 @@ One Go program, five stacks. Changes here hit live infrastructure (etcd-member V
 | `hetzner` | `cloud.DeployHetznerVPS` (Bifrost VPS, bootstrap via `remote.Command`) | — |
 | `authentik` | `cloud.DeployAuthentik` | Authentik running on Bifrost |
 | `cloudflare` | `cloud.ManageCloudflare` (wildcard + `publicServices` records) | Bifrost IP from `config/config.yml` |
+| `labs-test` | `platform.DeployLabsVM` (throwaway Debian VM for learning-labs, unprotected) | Proxmox |
+| `labs-runner` | `platform.DeployLabsVM` (self-hosted `kvm` GitHub Actions runner for learning-labs; register with `scripts/labs-runner-setup.sh`) | Proxmox |
 
 Add a stack in three places: the `switch` in `main.go` (and its error message), an empty `Pulumi.<stack>.yaml`, and the stack list in the `justfile` comment.
 

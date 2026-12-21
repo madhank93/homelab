@@ -49,6 +49,19 @@ type ClusterConfig struct {
 	Nodes []Node `yaml:"nodes"`
 }
 
+// LabsVM is a Debian VM for learning-labs: nested-KVM CPU, an OS disk and an
+// empty second disk for the ZFS pool.
+type LabsVM struct {
+	Name     string `yaml:"name"`
+	IP       string `yaml:"ip"`
+	Cores    int    `yaml:"cores"`
+	Memory   int    `yaml:"memory"`
+	Balloon  int    `yaml:"balloon"`
+	OSDisk   int    `yaml:"os_disk"`
+	ZFSDisk  int    `yaml:"zfs_disk"`
+	ImageURL string `yaml:"image_url"`
+}
+
 // Config mirrors config.yml, the non-secret settings shared by core, workloads
 // and the justfile.
 type Config struct {
@@ -69,8 +82,11 @@ type Config struct {
 		NodeName string `yaml:"nodename"`
 		IP       string `yaml:"ip"`
 		Host     string `yaml:"host"`
+		Memory   int    `yaml:"memory"`
 	} `yaml:"proxmox"`
-	Hetzner struct {
+	LabsTest   LabsVM `yaml:"labs_test"`
+	LabsRunner LabsVM `yaml:"labs_runner"`
+	Hetzner    struct {
 		ServerName string `yaml:"server_name"`
 		Image      string `yaml:"image"`
 		ServerType string `yaml:"server_type"`

@@ -3,7 +3,7 @@
 # Backtick values below (yq reads of config/) are evaluated only by recipes that use them.
 set lazy
 
-# Pulumi — infra stacks (talos | platform | hetzner | authentik | cloudflare)
+# Pulumi — infra stacks (talos | platform | hetzner | authentik | cloudflare | labs-test | labs-runner)
 [working-directory: 'core']
 core stack action:
     SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" \
@@ -208,6 +208,14 @@ sops-view file:
 sops-decrypt file:
     SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" sops -d {{file}}
 
+# Register the labs-runner VM as learning-labs' kvm runner; prompts for a token.
+labs-runner-register:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    host="debian@$(yq -e '.labs_runner.ip' config/config.yml)"
+    scp scripts/labs-runner-setup.sh "$host:"
+    ssh -t "$host" sudo bash ./labs-runner-setup.sh
+
 SUBNET     := `yq -e '.cluster.subnet' config/config.yml`
 VIP        := `yq -e '.cluster.vip' config/config.yml`
 CONTROLLER := `yq -e '[.cluster.nodes[] | select(.role == "control")][0].ip' config/config.yml`
@@ -221,10 +229,9 @@ ping_scan:
 # Upgrade controllers one at a time first, then workers, then the GPU worker
 # last; verify cluster health between nodes.
 #
-# Never pass --preserve: it forces the deprecated MachineService.Upgrade path,
-# whose installer runs in metal mode and rejects configs without a
-# machine.install section. Talos 1.13+ upgrades via LifecycleService, which
-# keeps user data and drains the node on its own.
+# No --preserve: it is deprecated and read only by the legacy
+# MachineService.Upgrade path. Talos 1.13+ upgrades via LifecycleService, which
+# ignores it, keeps user data and drains the node on its own.
 #
 # Pass drain=false for a node whose pods cannot be evicted: Longhorn gives each
 # instance-manager a PDB allowing zero disruptions while a volume is attached

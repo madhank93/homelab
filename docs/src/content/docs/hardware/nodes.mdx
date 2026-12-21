@@ -24,12 +24,12 @@ Pulumi creates every node as a Proxmox VM from [`config.yml`](src:config/config.
 | Firmware / machine | OVMF, q35 | Required for PCIe passthrough |
 | CPU type | `host` | Exposes host CPU flags to the guest |
 | CPU units | Control planes `1024`, workers `100` | The scheduler favours etcd and the API server when the host is contended |
-| Balloon floor | Control planes 4 GiB, workers 8 GiB | Guaranteed memory; on worker4 it keeps CUDA-pinned memory resident |
+| Balloon floor | Control planes and worker4 equal to memory, workers 1–3 8 GiB, labs VMs 4 GiB | Proxmox reclaims memory above the floor when host RAM runs short; etcd stays fixed, and passthrough pins all of worker4's RAM |
 | Disk | One `scsi0` disk on `local-lvm`, `virtio-scsi-single`, iothread | `install.disk: /dev/sda` relies on it being the only disk |
 | `RebootAfterUpdate` | `false` | A config change must never restart every VM at once; nodes reboot one at a time via `talosctl` |
 | Pulumi `protect` | `true` | Controllers are etcd members; unprotect explicitly to rebuild |
 
-The host has 92 GB RAM; 8 GB stays with Proxmox.
+The host has 92 GB RAM; 8 GB stays with Proxmox. The balloon floors must fit in the rest (`TestMemoryFloorsFitHost`); only memory above them is overcommitted. Memory settings apply when the VM process restarts (`qm reboot`), not on a guest reboot.
 
 ## Talos images
 

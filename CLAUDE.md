@@ -6,7 +6,7 @@ Talos Kubernetes on Proxmox, built entirely from this repo. Public GitHub repo.
 
 | Path | What | Entry |
 |---|---|---|
-| `core/` | Pulumi (Go): stacks `talos`, `platform`, `hetzner`, `authentik`, `cloudflare` | `core/main.go` routes by stack name |
+| `core/` | Pulumi (Go): stacks `talos`, `platform`, `hetzner`, `authentik`, `cloudflare`, `labs-test`, `labs-runner` | `core/main.go` routes by stack name |
 | `workloads/` | CDK8s (Go): every in-cluster app | `workloads/main.go` `apps` table → `app/<dir>` |
 | `config/` | Shared values for core, workloads and the justfile (`yq`) | `config/config.yml`, `config/versions.yaml` |
 | `secrets/` | SOPS-encrypted bootstrap values | never read it (see Rules) |

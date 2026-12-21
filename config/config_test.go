@@ -215,3 +215,28 @@ func TestReferencedPinsExist(t *testing.T) {
 		t.Error("found no config.HelmChart/ContainerImage calls; the scan is likely broken")
 	}
 }
+
+// Balloon floors are guaranteed RAM, so they must fit in the host alongside
+// Proxmox's own share; only memory above the floors may be overcommitted.
+func TestMemoryFloorsFitHost(t *testing.T) {
+	const proxmoxReserve = 8192
+	floors := C.LabsTest.Balloon + C.LabsRunner.Balloon
+	for _, n := range C.Cluster.Nodes {
+		if n.Balloon <= 0 || n.Balloon > n.Memory {
+			t.Errorf("config.yml: %s: balloon %d must be in (0, memory %d]", n.Name, n.Balloon, n.Memory)
+		}
+		if n.HasGPU() && n.Balloon != n.Memory {
+			t.Errorf("config.yml: %s: passthrough pins all guest RAM, so balloon must equal memory", n.Name)
+		}
+		floors += n.Balloon
+	}
+	for _, l := range []LabsVM{C.LabsTest, C.LabsRunner} {
+		if l.Balloon <= 0 || l.Balloon > l.Memory {
+			t.Errorf("config.yml: %s: balloon %d must be in (0, memory %d]", l.Name, l.Balloon, l.Memory)
+		}
+	}
+	if floors+proxmoxReserve > C.Proxmox.Memory {
+		t.Errorf("config.yml: balloon floors %d MiB + Proxmox reserve %d MiB exceed host %d MiB",
+			floors, proxmoxReserve, C.Proxmox.Memory)
+	}
+}

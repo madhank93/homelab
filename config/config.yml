@@ -15,16 +15,17 @@ cluster:
   # Fixed Service LB addresses (e.g. so CS2 players' `connect` never changes);
   # each must sit in lb_pool and off the node IPs that share its range.
   lb_ips: {cs2: 192.168.1.230, ollama: 192.168.1.225, adguard: 192.168.1.226}
-  # Host RAM 92 GB, 8 GB reserved for Proxmox: control planes 8 GB, workers 14 GB, GPU worker 16 GB.
+  # balloon is each VM's guaranteed floor; Proxmox reclaims memory above it when
+  # host RAM runs short. Control planes (etcd) and the GPU node stay fixed.
   nodes:
-    - {name: k8s-controller1, ip: 192.168.1.211, role: control, cores: 4, memory: 8192, disk: 50, cpu_units: 1024, balloon: 4096}
-    - {name: k8s-controller2, ip: 192.168.1.212, role: control, cores: 4, memory: 8192, disk: 50, cpu_units: 1024, balloon: 4096}
-    - {name: k8s-controller3, ip: 192.168.1.213, role: control, cores: 4, memory: 8192, disk: 50, cpu_units: 1024, balloon: 4096}
+    - {name: k8s-controller1, ip: 192.168.1.211, role: control, cores: 4, memory: 8192, disk: 50, cpu_units: 1024, balloon: 8192}
+    - {name: k8s-controller2, ip: 192.168.1.212, role: control, cores: 4, memory: 8192, disk: 50, cpu_units: 1024, balloon: 8192}
+    - {name: k8s-controller3, ip: 192.168.1.213, role: control, cores: 4, memory: 8192, disk: 50, cpu_units: 1024, balloon: 8192}
     - {name: k8s-worker1, ip: 192.168.1.221, role: worker, cores: 4, memory: 14336, disk: 200, cpu_units: 100, balloon: 8192}
     - {name: k8s-worker2, ip: 192.168.1.222, role: worker, cores: 4, memory: 14336, disk: 200, cpu_units: 100, balloon: 8192}
     - {name: k8s-worker3, ip: 192.168.1.223, role: worker, cores: 4, memory: 14336, disk: 200, cpu_units: 100, balloon: 8192}
-    # GPU passthrough needs a cold boot; the balloon floor keeps CUDA-pinned memory resident.
-    - {name: k8s-worker4, ip: 192.168.1.224, role: worker, cores: 8, memory: 16384, disk: 250, cpu_units: 100, balloon: 8192, pcie_ids: ["0000:09:00.0"]}
+    # GPU passthrough needs a cold boot and pins all guest RAM, so balloon equals memory.
+    - {name: k8s-worker4, ip: 192.168.1.224, role: worker, cores: 8, memory: 16384, disk: 250, cpu_units: 100, balloon: 16384, pcie_ids: ["0000:09:00.0"]}
 
 gateway: {name: homelab-gateway, namespace: kube-system}
 openbao_addr: http://openbao.openbao.svc.cluster.local:8200
@@ -48,8 +49,34 @@ proxmox:
   endpoint: https://192.168.1.235:8006/
   nodename: proxmox
   ip: 192.168.1.235
+  # Host RAM in MiB; balloon floors plus Proxmox's reserve must fit in it.
+  memory: 94208
   # <host>.<domain> gets an A record to ip and a Let's Encrypt cert on the host.
   host: pve
+
+# Throwaway Debian VM for learning-labs Firecracker tests (stack labs-test);
+# `just core labs-test destroy` when done.
+labs_test:
+  name: labs-test
+  ip: 192.168.1.240
+  cores: 8
+  memory: 16384
+  balloon: 4096
+  os_disk: 80
+  zfs_disk: 100
+  image_url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2
+
+# Self-hosted GitHub Actions runner (label kvm) for learning-labs VM tests
+# (stack labs-runner); register it once with scripts/labs-runner-setup.sh.
+labs_runner:
+  name: labs-runner
+  ip: 192.168.1.241
+  cores: 8
+  memory: 16384
+  balloon: 4096
+  os_disk: 100
+  zfs_disk: 100
+  image_url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2
 
 hetzner:
   server_name: bifrost-public-vps1

@@ -119,18 +119,21 @@ func NewProxmoxSSO(ctx *pulumi.Context, provider *proxmoxve.Provider) error {
 // DownloadImage downloads a disk image to the Proxmox "local" datastore.
 // A replacement (new URL or schematic) deletes the old file first, since Proxmox
 // refuses to overwrite an existing one; OverwriteUnmanaged adopts a same-named
-// file that is not in Pulumi state.
+// file that is not in Pulumi state. An empty compression downloads as-is.
 func DownloadImage(ctx *pulumi.Context, provider *proxmoxve.Provider, resourceName, nodeName, url, fileName, compression string) (*download.FileLegacy, error) {
-	return download.NewFileLegacy(ctx, resourceName, &download.FileLegacyArgs{
-		ContentType:            pulumi.String("iso"),
-		DatastoreId:            pulumi.String("local"),
-		NodeName:               pulumi.String(nodeName),
-		Url:                    pulumi.String(url),
-		FileName:               pulumi.String(fileName),
-		DecompressionAlgorithm: pulumi.String(compression),
-		Overwrite:              pulumi.Bool(true),
-		OverwriteUnmanaged:     pulumi.Bool(true),
-	},
+	args := &download.FileLegacyArgs{
+		ContentType:        pulumi.String("iso"),
+		DatastoreId:        pulumi.String("local"),
+		NodeName:           pulumi.String(nodeName),
+		Url:                pulumi.String(url),
+		FileName:           pulumi.String(fileName),
+		Overwrite:          pulumi.Bool(true),
+		OverwriteUnmanaged: pulumi.Bool(true),
+	}
+	if compression != "" {
+		args.DecompressionAlgorithm = pulumi.String(compression)
+	}
+	return download.NewFileLegacy(ctx, resourceName, args,
 		pulumi.Provider(provider),
 		pulumi.IgnoreChanges([]string{"fileName"}),
 		pulumi.DeleteBeforeReplace(true),
@@ -161,7 +164,8 @@ func NewProxmoxVM(ctx *pulumi.Context, provider *proxmoxve.Provider, nodeName st
 		},
 		Memory: &proxmoxve.VmLegacyMemoryArgs{
 			Dedicated: pulumi.Int(node.Memory),
-			Shared:    pulumi.Int(node.Balloon), // Balloon Minimum (Guaranteed)
+			// Balloon floor: Proxmox reclaims memory above it under host pressure.
+			Floating: pulumi.Int(node.Balloon),
 		},
 		Disks: &proxmoxve.VmLegacyDiskArray{
 			diskArgs,
