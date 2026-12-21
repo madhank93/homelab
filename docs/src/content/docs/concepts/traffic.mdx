@@ -82,7 +82,7 @@ sequenceDiagram
 Replies need no route back to the overlay. MASQUERADE rewrites the source to the peer's pod IP, Cilium load-balances the packet from the pod's `eth0` (so it works on the L2 lease holder too), and conntrack in the pod reverses the NAT and returns the reply into `wt0`. Nodes carry only a default route ([`talos.go`](src:core/platform/talos.go)), which is why the peer can float between workers.
 
 :::danger[Never add wt0 to Cilium devices]
-`wt0` is a NOARP/POINTOPOINT WireGuard interface with no Ethernet header. Cilium's TC BPF program expects Ethernet frames, so on `wt0` it misparses every packet and drops it without a single monitor event, and the public path dies silently. Packets from `wt0` must instead leave through the kernel to the LAN NIC of the node that owns the Gateway IP, where Cilium runs on a real Ethernet interface.
+`wt0` is a NOARP/POINTOPOINT WireGuard interface with no Ethernet header. With `wt0` as a Cilium device, packets were dropped without a single monitor event and the public path died silently. Packets from `wt0` must instead leave through the kernel to the LAN NIC of the node that owns the Gateway IP, where Cilium runs on a real Ethernet interface.
 :::
 
 </TabItem>

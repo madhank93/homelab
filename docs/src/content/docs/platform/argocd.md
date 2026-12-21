@@ -28,7 +28,7 @@ ApplicationSet `cots-applications` uses a git directory generator over `*` on th
 | Sync | `automated: {prune, selfHeal}` unless `argocd_manual_sync: true` | Git is the only way to change the cluster; manual mode allows app-by-app rollout |
 | `ServerSideApply=true` | ApplicationSet sync option | Large CRDs exceed the 262 KB last-applied annotation limit |
 | `CreateNamespace=true` | ApplicationSet sync option | Namespaces follow directory names |
-| Image tag | Ahead of the chart's default | Fixes server-side diff reporting fields removed by other managers as drift; drop once a chart ships it |
+| Image tag | Ahead of the chart's default | `versions.yaml` pins the Argo CD patch release; drop once the chart default reaches it |
 | `server.insecure` | `true`, Service `ClusterIP` | TLS terminates at the Gateway |
 | `global.networkPolicy.create` | `false` | Chart default flipped to true; Cilium would enforce unreviewed policies |
 | Repo server timeouts | `KUSTOMIZE_REMOTE_FETCH_TIMEOUT=180`, `reposerver.exec.timeout: 180s` | The Kubeflow manifests repo is too large for the defaults |
@@ -43,7 +43,7 @@ ApplicationSet `cots-applications` uses a git directory generator over `*` on th
 | ApplicationSet | VictoriaMetrics operator Secret and webhook | `/data`, `caBundle` | Regenerated on every operator restart |
 
 :::caution[StatefulSet VCT drift needs the global rule]
-With server-side diff, per-Application `jqPathExpressions` apply only to the dry-run result, not the live object, so StatefulSet VCT fields stay OutOfSync. The `resource.customizations.ignoreDifferences.apps_StatefulSet` entry in `argocd-cm` strips them from both sides.
+Kubernetes adds `apiVersion`, `kind` and `spec.volumeMode` to every StatefulSet volumeClaimTemplate, and CDK8s renders none of them, so without an ignore rule each StatefulSet stays OutOfSync. The `resource.customizations.ignoreDifferences.apps_StatefulSet` entry in `argocd-cm` ignores all three for every StatefulSet. Any field left off the list keeps the app OutOfSync.
 :::
 
 Bootstrap Secrets `openbao/openbao-unseal-key` and `cert-manager/cloudflare-api-token` carry `Prune=false` so Argo CD never deletes them.

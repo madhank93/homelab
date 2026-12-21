@@ -39,9 +39,8 @@ func InstallArgoCD(ctx *pulumi.Context, k8sProvider *kubernetes.Provider) error 
 				"networkPolicy": pulumi.Map{
 					"create": pulumi.Bool(false),
 				},
-				// Overrides the chart's default image: v3.5.6+ stops server-side diff
-				// reporting fields removed by other field managers as drift, and this
-				// cluster uses ServerSideApply everywhere. Drop once the chart default
+				// Overrides the chart's default image so versions.yaml pins the Argo CD
+				// patch release independently of the chart. Drop once the chart default
 				// reaches it.
 				"image": pulumi.Map{
 					"tag": pulumi.String(config.ContainerImage("argocd").Tag),
@@ -87,9 +86,8 @@ func InstallArgoCD(ctx *pulumi.Context, k8sProvider *kubernetes.Provider) error 
 							"requestedScopes: [openid, profile, email, groups]\n",
 					),
 					// Kubernetes adds apiVersion, kind and volumeMode to StatefulSet
-					// volumeClaimTemplates, which CDK8s omits. Set globally because
-					// per-Application jqPathExpressions are not applied to live state
-					// under server-side diff.
+					// volumeClaimTemplates, which CDK8s omits. Set globally so every
+					// StatefulSet ignores all three fields without a per-Application rule.
 					"resource.customizations.ignoreDifferences.apps_StatefulSet": pulumi.String(
 						"jqPathExpressions:\n" +
 							"  - .spec.volumeClaimTemplates[]?.apiVersion\n" +

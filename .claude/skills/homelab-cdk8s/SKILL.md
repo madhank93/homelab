@@ -35,7 +35,7 @@ Reuse these instead of writing HTTPRoute or SecretProviderClass objects by hand.
 |---|---|---|
 | Helm chart, values only | `cdk8s.NewHelm` with `Repo`/`Version` from `config.HelmChart` | `support/reloader.go` |
 | OCI Helm chart | `cdk8s.NewHelm`, `Chart: repo + "/name"`, no `Repo` | `automation/n8n.go` |
-| Helm chart with a typed values struct | Typed import package (`imports/<chart>`), version in `workloads/cdk8s.yaml` | `registry/harbor.go` |
+| Helm chart imported as a construct | Generated package (`imports/<chart>`), version baked in from `workloads/cdk8s.yaml`. `Values` is typed only when the chart ships a values schema (`HeadlampValues`; `GrafanaValues` with `AdditionalValues` for the rest); otherwise a `map[string]interface{}` | `management/headlamp.go`, `registry/harbor.go` |
 | Core Kubernetes kinds | `imports/k8s` (`k8s.NewKubeDeployment`, ...) | `ai/comfyui.go` |
 | CRD with no import (HTTPRoute, SecretProviderClass, CNPG `Cluster`) | `cdk8s.NewApiObject` + `AddJsonPatch(cdk8s.JsonPatch_Add("/spec", ...))` | `kit/kit.go`, `automation/n8n.go` |
 
