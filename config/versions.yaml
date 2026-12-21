@@ -3,44 +3,45 @@
 # Pins outside Go stay where their tool reads them: core/cloud/bifrost/docker-compose.yml,
 # workloads/cdk8s.yaml, workloads/ai/kubeflow/kustomization.yaml, .devcontainer/, .github/.
 
-talos: {version: v1.14.5, base_schematic: 88d1f7a5c4f1d3aba7df787c448c1d3d008ed29cfb34af53fa0df4336a56040b, gpu_schematic: 901b9afcf2f7eda57991690fc5ca00414740cc4ee4ad516109bcc58beff1b829}
+talos: {version: v1.14.8, base_schematic: 88d1f7a5c4f1d3aba7df787c448c1d3d008ed29cfb34af53fa0df4336a56040b, gpu_schematic: 901b9afcf2f7eda57991690fc5ca00414740cc4ee4ad516109bcc58beff1b829}
 
 # Rendered into the Talos machine config and rolled out with `just talos-upgrade-k8s`;
 # a Talos upgrade never changes it. Held at 1.36.x for Cilium (renovate.json).
-kubernetes: {version: 1.36.6}
+kubernetes: {version: 1.36.8}
 
 charts:
-  cilium: {repo: https://helm.cilium.io/, version: 1.20.4}
-  argo-cd: {repo: https://argoproj.github.io/argo-helm, version: 10.10.5}
-  cert-manager: {repo: https://charts.jetstack.io, version: v1.21.3}
-  cloudnative-pg: {repo: https://cloudnative-pg.github.io/charts, version: 0.29.1}
-  nvidia-device-plugin: {repo: https://nvidia.github.io/k8s-device-plugin, version: 0.20.1}
-  dcgm-exporter: {repo: https://nvidia.github.io/dcgm-exporter/helm-charts, version: 4.8.4}
-  opentelemetry-collector: {repo: https://open-telemetry.github.io/opentelemetry-helm-charts, version: 0.176.0}
-  victoria-metrics-k8s-stack: {repo: https://victoriametrics.github.io/helm-charts, version: 0.96.0}
-  victoria-metrics-operator: {repo: https://victoriametrics.github.io/helm-charts, version: 0.68.1}
-  kube-prometheus-stack: {repo: https://prometheus-community.github.io/helm-charts, version: 82.0.1}
-  secrets-store-csi-driver: {repo: https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts, version: 1.6.1}
+  cilium: {repo: https://helm.cilium.io/, version: 1.20.6}
+  argo-cd: {repo: https://argoproj.github.io/argo-helm, version: 10.20.12}
+  cert-manager: {repo: https://charts.jetstack.io, version: v1.22.0}
+  cloudnative-pg: {repo: https://cloudnative-pg.github.io/charts, version: 0.30.0}
+  nvidia-device-plugin: {repo: https://nvidia.github.io/k8s-device-plugin, version: 0.20.2}
+  dcgm-exporter: {repo: https://nvidia.github.io/dcgm-exporter/helm-charts, version: 4.10.0}
+  opentelemetry-collector: {repo: https://open-telemetry.github.io/opentelemetry-helm-charts, version: 0.185.0}
+  victoria-metrics-k8s-stack: {repo: https://victoriametrics.github.io/helm-charts, version: 0.101.0}
+  victoria-metrics-operator: {repo: https://victoriametrics.github.io/helm-charts, version: 0.69.0}
+  kube-prometheus-stack: {repo: https://prometheus-community.github.io/helm-charts, version: 96.9.1}
+  secrets-store-csi-driver: {repo: https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts, version: 1.6.2}
   openbao: {repo: https://openbao.github.io/openbao-helm, version: 0.30.4}
-  falco: {repo: https://falcosecurity.github.io/charts, version: 9.2.1}
-  reloader: {repo: https://stakater.github.io/stakater-charts, version: 2.2.19}
-  trivy-operator: {repo: https://aquasecurity.github.io/helm-charts, version: 0.37.0}
+  falco: {repo: https://falcosecurity.github.io/charts, version: 9.2.2}
+  reloader: {repo: https://stakater.github.io/stakater-charts, version: 2.2.21}
+  descheduler: {repo: https://kubernetes-sigs.github.io/descheduler/, version: 0.37.0}
+  trivy-operator: {repo: https://aquasecurity.github.io/helm-charts, version: 0.39.0}
   n8n: {repo: oci://8gears.container-registry.com/library, version: 2.1.1}
 
 images:
-  argocd: {image: quay.io/argoproj/argocd, tag: v3.5.6}
-  openbao: {image: openbao/openbao, tag: 2.6.5}
-  n8n: {image: n8nio/n8n, tag: 2.45.5}
-  netbird: {image: netbirdio/netbird, tag: 0.80.0}
+  argocd: {image: quay.io/argoproj/argocd, tag: v3.6.7}
+  openbao: {image: openbao/openbao, tag: 2.6.6}
+  n8n: {image: n8nio/n8n, tag: 2.50.17}
+  netbird: {image: netbirdio/netbird, tag: 0.85.2}
   pause: {image: registry.k8s.io/pause, tag: "3.10"}
-  otel-collector-contrib: {image: otel/opentelemetry-collector-contrib, tag: 0.162.0}
+  otel-collector-contrib: {image: otel/opentelemetry-collector-contrib, tag: 0.167.0}
   cs2: {image: joedwards32/cs2, tag: 5.0.1}
-  adguardhome: {image: adguard/adguardhome, tag: v0.107.80}
+  adguardhome: {image: adguard/adguardhome, tag: v1.0.3}
   adguard-exporter: {image: ghcr.io/henrywhitaker3/adguard-exporter, tag: v1.2.3}
-  open-webui: {image: ghcr.io/open-webui/open-webui, tag: v0.12.5}
-  homepage: {image: ghcr.io/gethomepage/homepage, tag: v2.7.0}
-  comfyui: {image: yanwk/comfyui-boot, tag: cu130-megapak-pt211-20260812}
-  grafana: {image: docker.io/grafana/grafana, tag: 13.2.5-distroless}
-  n8n-postgres: {image: ghcr.io/cloudnative-pg/postgresql, tag: 18.6-system-trixie}
+  open-webui: {image: ghcr.io/open-webui/open-webui, tag: v0.14.3}
+  homepage: {image: ghcr.io/gethomepage/homepage, tag: v2.10.0}
+  comfyui: {image: yanwk/comfyui-boot, tag: cu130-megapak-pt211-20261215}
+  grafana: {image: docker.io/grafana/grafana, tag: 13.4.0-distroless}
+  n8n-postgres: {image: ghcr.io/cloudnative-pg/postgresql, tag: 18.7-system-trixie}
   # Built and pushed to the in-cluster Harbor by hand; no upstream for Renovate to track.
   notebook-gateway-controller: {image: harbor.madhan.app/library/notebook-gateway-controller, tag: v1}

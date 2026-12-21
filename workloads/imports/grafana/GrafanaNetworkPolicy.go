@@ -23,5 +23,6 @@ type GrafanaNetworkPolicy struct {
 	ExplicitNamespacesSelector interface{} `field:"optional" json:"explicitNamespacesSelector" yaml:"explicitNamespacesSelector"`
 	// When true enables the creation of an ingress network policy.
 	Ingress *bool `field:"optional" json:"ingress" yaml:"ingress"`
+	NatsCluster *GrafanaNetworkPolicyNatsCluster `field:"optional" json:"natsCluster" yaml:"natsCluster"`
 }
 

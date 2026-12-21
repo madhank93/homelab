@@ -104,6 +104,10 @@ func init() {
 		reflect.TypeOf((*GrafanaNetworkPolicyEgress)(nil)).Elem(),
 	)
 	_jsii_.RegisterStruct(
+		"grafana.GrafanaNetworkPolicyNatsCluster",
+		reflect.TypeOf((*GrafanaNetworkPolicyNatsCluster)(nil)).Elem(),
+	)
+	_jsii_.RegisterStruct(
 		"grafana.GrafanaPersistence",
 		reflect.TypeOf((*GrafanaPersistence)(nil)).Elem(),
 	)
@@ -155,6 +159,15 @@ func init() {
 		"grafana.GrafanaSidecarAlerts",
 		reflect.TypeOf((*GrafanaSidecarAlerts)(nil)).Elem(),
 	)
+	_jsii_.RegisterEnum(
+		"grafana.GrafanaSidecarAlertsResource",
+		reflect.TypeOf((*GrafanaSidecarAlertsResource)(nil)).Elem(),
+		map[string]interface{}{
+			"CONFIGMAP": GrafanaSidecarAlertsResource_CONFIGMAP,
+			"SECRET": GrafanaSidecarAlertsResource_SECRET,
+			"BOTH": GrafanaSidecarAlertsResource_BOTH,
+		},
+	)
 	_jsii_.RegisterStruct(
 		"grafana.GrafanaSidecarDashboards",
 		reflect.TypeOf((*GrafanaSidecarDashboards)(nil)).Elem(),
@@ -163,9 +176,27 @@ func init() {
 		"grafana.GrafanaSidecarDashboardsProvider",
 		reflect.TypeOf((*GrafanaSidecarDashboardsProvider)(nil)).Elem(),
 	)
+	_jsii_.RegisterEnum(
+		"grafana.GrafanaSidecarDashboardsResource",
+		reflect.TypeOf((*GrafanaSidecarDashboardsResource)(nil)).Elem(),
+		map[string]interface{}{
+			"CONFIGMAP": GrafanaSidecarDashboardsResource_CONFIGMAP,
+			"SECRET": GrafanaSidecarDashboardsResource_SECRET,
+			"BOTH": GrafanaSidecarDashboardsResource_BOTH,
+		},
+	)
 	_jsii_.RegisterStruct(
 		"grafana.GrafanaSidecarDatasources",
 		reflect.TypeOf((*GrafanaSidecarDatasources)(nil)).Elem(),
+	)
+	_jsii_.RegisterEnum(
+		"grafana.GrafanaSidecarDatasourcesResource",
+		reflect.TypeOf((*GrafanaSidecarDatasourcesResource)(nil)).Elem(),
+		map[string]interface{}{
+			"CONFIGMAP": GrafanaSidecarDatasourcesResource_CONFIGMAP,
+			"SECRET": GrafanaSidecarDatasourcesResource_SECRET,
+			"BOTH": GrafanaSidecarDatasourcesResource_BOTH,
+		},
 	)
 	_jsii_.RegisterStruct(
 		"grafana.GrafanaSidecarImage",
@@ -175,9 +206,48 @@ func init() {
 		"grafana.GrafanaSidecarNotifiers",
 		reflect.TypeOf((*GrafanaSidecarNotifiers)(nil)).Elem(),
 	)
+	_jsii_.RegisterEnum(
+		"grafana.GrafanaSidecarNotifiersResource",
+		reflect.TypeOf((*GrafanaSidecarNotifiersResource)(nil)).Elem(),
+		map[string]interface{}{
+			"CONFIGMAP": GrafanaSidecarNotifiersResource_CONFIGMAP,
+			"SECRET": GrafanaSidecarNotifiersResource_SECRET,
+			"BOTH": GrafanaSidecarNotifiersResource_BOTH,
+		},
+	)
 	_jsii_.RegisterStruct(
 		"grafana.GrafanaSidecarPlugins",
 		reflect.TypeOf((*GrafanaSidecarPlugins)(nil)).Elem(),
+	)
+	_jsii_.RegisterEnum(
+		"grafana.GrafanaSidecarPluginsResource",
+		reflect.TypeOf((*GrafanaSidecarPluginsResource)(nil)).Elem(),
+		map[string]interface{}{
+			"CONFIGMAP": GrafanaSidecarPluginsResource_CONFIGMAP,
+			"SECRET": GrafanaSidecarPluginsResource_SECRET,
+			"BOTH": GrafanaSidecarPluginsResource_BOTH,
+		},
+	)
+	_jsii_.RegisterStruct(
+		"grafana.GrafanaSidecarRepositories",
+		reflect.TypeOf((*GrafanaSidecarRepositories)(nil)).Elem(),
+	)
+	_jsii_.RegisterEnum(
+		"grafana.GrafanaSidecarRepositoriesResource",
+		reflect.TypeOf((*GrafanaSidecarRepositoriesResource)(nil)).Elem(),
+		map[string]interface{}{
+			"CONFIGMAP": GrafanaSidecarRepositoriesResource_CONFIGMAP,
+			"SECRET": GrafanaSidecarRepositoriesResource_SECRET,
+			"BOTH": GrafanaSidecarRepositoriesResource_BOTH,
+		},
+	)
+	_jsii_.RegisterEnum(
+		"grafana.GrafanaSidecarRepositoriesWatchMethod",
+		reflect.TypeOf((*GrafanaSidecarRepositoriesWatchMethod)(nil)).Elem(),
+		map[string]interface{}{
+			"WATCH": GrafanaSidecarRepositoriesWatchMethod_WATCH,
+			"SLEEP": GrafanaSidecarRepositoriesWatchMethod_SLEEP,
+		},
 	)
 	_jsii_.RegisterStruct(
 		"grafana.GrafanaSmtp",

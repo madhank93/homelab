@@ -11,8 +11,12 @@ type GrafanaListenerSetMain struct {
 	Enabled *bool `field:"optional" json:"enabled" yaml:"enabled"`
 	Labels *map[string]*string `field:"optional" json:"labels" yaml:"labels"`
 	// List of listeners to attach to the parent Gateway.
+	//
+	// String values such as hostname can use Helm templates.
 	Listeners *[]interface{} `field:"optional" json:"listeners" yaml:"listeners"`
 	// Reference to the parent Gateway this ListenerSet attaches to.
+	//
+	// String values can use Helm templates.
 	ParentRef interface{} `field:"optional" json:"parentRef" yaml:"parentRef"`
 }
 

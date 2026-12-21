@@ -37,33 +37,33 @@ resources:
 # Without the CRD, cache sync fails and the controller crashes. These stubs satisfy the watch.
 - stub-istio-crds.yaml
 # cert-manager kubeflow issuer — cert-manager itself is already installed; the overlay's NetworkPolicies are deleted below
-- github.com/kubeflow/community-distribution//common/cert-manager/overlays/kubeflow?ref=26.03.1
+- github.com/kubeflow/community-distribution//common/cert-manager/overlays/kubeflow?ref=26.10.0
 # Kubeflow namespace + roles
-- github.com/kubeflow/community-distribution//common/kubeflow-namespace/base?ref=26.03.1
-- github.com/kubeflow/community-distribution//common/kubeflow-roles/base?ref=26.03.1
+- github.com/kubeflow/community-distribution//common/kubeflow-namespace/base?ref=26.10.0
+- github.com/kubeflow/community-distribution//common/kubeflow-roles/base?ref=26.10.0
 # Kubeflow Pipelines — SeaweedFS + MySQL + cert-manager TLS, platform-agnostic multi-user
-- github.com/kubeflow/community-distribution//applications/pipeline/upstream/env/cert-manager/platform-agnostic-multi-user?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/pipeline/upstream/env/cert-manager/platform-agnostic-multi-user?ref=26.10.0
 # Katib — hyperparameter tuning with Kubeflow integration (includes MySQL)
-- github.com/kubeflow/community-distribution//applications/katib/upstream/installs/katib-with-kubeflow?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/katib/upstream/installs/katib-with-kubeflow?ref=26.10.0
 # Dashboard (base — no oauth2-proxy/Istio overlay); the Service is named "dashboard"
-- github.com/kubeflow/community-distribution//applications/dashboard/upstream/centraldashboard/base?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/dashboard/upstream/centraldashboard/base?ref=26.10.0
 # PodDefaults webhook (GPU node injection per-notebook)
-- github.com/kubeflow/community-distribution//applications/dashboard/upstream/poddefaults-webhooks/overlays/cert-manager?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/dashboard/upstream/poddefaults-webhooks/overlays/cert-manager?ref=26.10.0
 # Profiles + KFAM; the PSS overlay labels profile namespaces with baseline Pod Security
-- github.com/kubeflow/community-distribution//applications/dashboard/upstream/profile-controller/overlays/kubeflow-pss?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/dashboard/upstream/profile-controller/overlays/kubeflow-pss?ref=26.10.0
 # Notebooks v1 — web apps from base (no Istio VirtualService), controllers from the kubeflow overlay
-- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/jupyter-web-app/base?ref=26.03.1
-- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/notebook-controller/overlays/kubeflow?ref=26.03.1
-- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/pvcviewer-controller/base?ref=26.03.1
-- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/volumes-web-app/base?ref=26.03.1
-- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/tensorboard-controller/overlays/kubeflow?ref=26.03.1
-- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/tensorboards-web-app/base?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/jupyter-web-app/base?ref=26.10.0
+- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/notebook-controller/overlays/kubeflow?ref=26.10.0
+- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/pvcviewer-controller/base?ref=26.10.0
+- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/volumes-web-app/base?ref=26.10.0
+- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/tensorboard-controller/overlays/kubeflow?ref=26.10.0
+- github.com/kubeflow/community-distribution//applications/notebooks-v1/upstream/tensorboards-web-app/base?ref=26.10.0
 # Trainer (Training Operator v2) — TrainJob, TrainingRuntime, JobSet
-- github.com/kubeflow/community-distribution//applications/trainer/overlays?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/trainer/overlays?ref=26.10.0
 # Spark Operator
-- github.com/kubeflow/community-distribution//applications/spark/spark-operator/overlays/kubeflow?ref=26.03.1
+- github.com/kubeflow/community-distribution//applications/spark/spark-operator/overlays/kubeflow?ref=26.10.0
 # Default user profile (creates kubeflow-user-example-com namespace)
-- github.com/kubeflow/community-distribution//common/user-namespace/base?ref=26.03.1
+- github.com/kubeflow/community-distribution//common/user-namespace/base?ref=26.10.0
 
 patches:
 # Fix Profile name — user-namespace/base uses $(profile-name) vars substitution which
@@ -138,3 +138,13 @@ patches:
   target:
     kind: Deployment
     name: jobset-controller-manager
+# A server-side apply that switches the strategy keeps the old rollingUpdate
+# block and fails with "spec.strategy.rollingUpdate: Forbidden".
+- patch: |-
+    - op: replace
+      path: /spec/strategy
+      value:
+        type: Recreate
+  target:
+    kind: Deployment
+    name: ml-pipeline-ui

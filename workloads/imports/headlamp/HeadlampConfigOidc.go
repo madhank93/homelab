@@ -5,6 +5,8 @@ package headlamp
 type HeadlampConfigOidc struct {
 	// Values that are not available in values.schema.json will not be code generated. You can add such values to this property.
 	AdditionalValues *map[string]interface{} `field:"optional" json:"additionalValues" yaml:"additionalValues"`
+	// Enable automatic redirect to the OIDC provider.
+	AutoLogin *bool `field:"optional" json:"autoLogin" yaml:"autoLogin"`
 	// Issuer of the OIDC provider.
 	ClientId *string `field:"optional" json:"clientId" yaml:"clientId"`
 	// Client ID of the OIDC provider.

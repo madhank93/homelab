@@ -64,6 +64,9 @@ func NewLonghornChart(scope constructs.Construct, id string, namespace string) c
 				},
 			},
 		},
+		// No Longhorn StorageClass or PV uses controller-side Secret parameters, so
+		// the CSI controller needs no cluster-wide Secret read.
+		"csi": map[string]any{"allowControllerSecretAccess": false},
 		"metrics": map[string]any{
 			"serviceMonitor": map[string]any{
 				"enabled": true,

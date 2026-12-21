@@ -12,7 +12,7 @@ type GrafanaSidecarDatasources struct {
 	Label *string `field:"optional" json:"label" yaml:"label"`
 	LabelValue *string `field:"optional" json:"labelValue" yaml:"labelValue"`
 	ReloadUrl *string `field:"optional" json:"reloadUrl" yaml:"reloadUrl"`
-	Resource *string `field:"optional" json:"resource" yaml:"resource"`
+	Resource GrafanaSidecarDatasourcesResource `field:"optional" json:"resource" yaml:"resource"`
 	ResourceName *string `field:"optional" json:"resourceName" yaml:"resourceName"`
 	Script *string `field:"optional" json:"script" yaml:"script"`
 	SearchNamespace interface{} `field:"optional" json:"searchNamespace" yaml:"searchNamespace"`

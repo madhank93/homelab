@@ -59,6 +59,8 @@ var apps = []struct {
 	{"headlamp", func(a cdk8s.App) { management.NewHeadlampChart(a, "headlamp-app", "headlamp") }},
 	{"homepage", func(a cdk8s.App) { management.NewHomepageChart(a, "homepage-app", "homepage") }},
 	{"reloader", func(a cdk8s.App) { support.NewReloaderChart(a, "reloader-app", "reloader") }},
+	// Dry-run until its logged evictions have been reviewed once.
+	{"descheduler", func(a cdk8s.App) { support.NewDeschedulerChart(a, "descheduler-app", "descheduler", true) }},
 	{"cs2", func(a cdk8s.App) { gaming.NewCS2Chart(a, "cs2-app", "cs2") }},
 	{"metrics-server", func(a cdk8s.App) { monitoring.NewMetricsServerChart(a, "metrics-server-app") }},
 }

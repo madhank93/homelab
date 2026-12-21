@@ -165,8 +165,11 @@ func NewVictoriaMetricsChart(scope constructs.Construct, id string, namespace st
 			// Dashboards and rules are not rendered by the chart: its sync-job (an
 			// Argo CD PostSync hook) fetches them from upstream GitHub and creates
 			// the ConfigMaps and VMRules, owned by its ServiceAccount.
-			"defaultDashboards": map[string]any{"enabled": true},
-			"defaultRules":      map[string]any{"enabled": true},
+			"defaultDashboards": map[string]any{
+				"enabled":    true,
+				"dashboards": linuxClusterDashboards(),
+			},
+			"defaultRules": map[string]any{"enabled": true},
 		},
 	})
 
@@ -197,4 +200,20 @@ func NewVictoriaMetricsChart(scope constructs.Construct, id string, namespace st
 	kit.Route(chart, "alertmanager", "alertmanager", "vmalertmanager-vm-stack", 9093)
 
 	return chart
+}
+
+// linuxClusterDashboards turns back on the Kubernetes and node dashboards the
+// chart ships disabled; capacity work reads them. Windows, AIX and Darwin stay off.
+func linuxClusterDashboards() map[string]any {
+	names := []string{
+		"apiserver", "nodes", "node-rsrc-use", "node-cluster-rsrc-use", "persistentvolumesusage",
+		"k8s-resources-cluster", "k8s-resources-namespace", "k8s-resources-node",
+		"k8s-resources-nodes-overview", "k8s-resources-pod", "k8s-resources-workload",
+		"k8s-resources-workloads-namespace",
+	}
+	out := make(map[string]any, len(names))
+	for _, n := range names {
+		out[n] = map[string]any{"enabled": true}
+	}
+	return out
 }

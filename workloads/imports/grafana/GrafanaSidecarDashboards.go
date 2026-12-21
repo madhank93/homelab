@@ -16,7 +16,7 @@ type GrafanaSidecarDashboards struct {
 	LabelValue *string `field:"optional" json:"labelValue" yaml:"labelValue"`
 	Provider *GrafanaSidecarDashboardsProvider `field:"optional" json:"provider" yaml:"provider"`
 	ReloadUrl *string `field:"optional" json:"reloadUrl" yaml:"reloadUrl"`
-	Resource *string `field:"optional" json:"resource" yaml:"resource"`
+	Resource GrafanaSidecarDashboardsResource `field:"optional" json:"resource" yaml:"resource"`
 	ResourceName *string `field:"optional" json:"resourceName" yaml:"resourceName"`
 	ScProvider *bool `field:"optional" json:"scProvider" yaml:"scProvider"`
 	Script *string `field:"optional" json:"script" yaml:"script"`

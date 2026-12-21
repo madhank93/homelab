@@ -14,6 +14,7 @@ type GrafanaSidecar struct {
 	Notifiers *GrafanaSidecarNotifiers `field:"optional" json:"notifiers" yaml:"notifiers"`
 	Plugins *GrafanaSidecarPlugins `field:"optional" json:"plugins" yaml:"plugins"`
 	ReadinessProbe interface{} `field:"optional" json:"readinessProbe" yaml:"readinessProbe"`
+	Repositories *GrafanaSidecarRepositories `field:"optional" json:"repositories" yaml:"repositories"`
 	Resources interface{} `field:"optional" json:"resources" yaml:"resources"`
 	SecurityContext interface{} `field:"optional" json:"securityContext" yaml:"securityContext"`
 }
