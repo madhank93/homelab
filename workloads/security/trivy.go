@@ -42,8 +42,14 @@ func NewTrivyChart(scope constructs.Construct, id string, namespace string) cdk8
 		},
 		"operator": map[string]any{
 			"replicas":                1,
-			"scanJobsConcurrentLimit": 3,
+			// One scan at a time keeps scan-job CPU bursts small.
+			"scanJobsConcurrentLimit": 1,
 			"scanJobsRetryDelay":      "30s",
+			"scanJobTTL":              "10m",
+			// SBOM and RBAC reports add hundreds of objects to etcd and API server
+			// memory; vulnerability and config-audit reports are the ones in use.
+			"sbomGenerationEnabled":        false,
+			"rbacAssessmentScannerEnabled": false,
 			"resources": map[string]any{
 				"limits":   map[string]any{"cpu": "500m", "memory": "512Mi"},
 				"requests": map[string]any{"cpu": "100m", "memory": "128Mi"},

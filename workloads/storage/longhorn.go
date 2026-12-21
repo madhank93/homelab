@@ -31,6 +31,12 @@ func NewLonghornChart(scope constructs.Construct, id string, namespace string) c
 			// Moves volume engines onto the chart's engine image after a Longhorn
 			// upgrade without manual per-volume upgrades; one volume per node at a time.
 			"concurrentAutomaticEngineUpgradePerNodeLimit": 1,
+			// One replica rebuild per node at a time: parallel rebuilds after a node
+			// reboot saturate worker CPU and starve probes on co-located pods.
+			"concurrentReplicaRebuildPerNodeLimit": 1,
+			// Keeps a replica on the node running the workload when possible, so reads
+			// stay local. Applies to volumes created after the change.
+			"defaultDataLocality": "best-effort",
 			// Lets the components Longhorn deploys itself (CSI plugin, engine image,
 			// instance and share managers) run on the GPU worker. Changing it restarts
 			// them, and Longhorn defers parts of it while volumes are attached.

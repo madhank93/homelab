@@ -74,6 +74,13 @@ func NewHarborChart(scope constructs.Construct, id string, namespace string) cdk
 				"database": map[string]any{"size": "10Gi"},
 			},
 		},
+		// The 1 s default probe timeout restarts a healthy Postgres whenever its
+		// node is CPU-starved, and each restart adds recovery load.
+		"database": map[string]any{
+			"internal": map[string]any{
+				"livenessProbe": map[string]any{"timeoutSeconds": 5, "failureThreshold": 6},
+			},
+		},
 		"harborAdminPassword":         "",
 		"existingSecretAdminPassword": "harbor-admin", // synced from OpenBao by the secret-sync pod
 		"core": map[string]any{

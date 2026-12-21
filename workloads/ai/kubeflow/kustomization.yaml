@@ -121,3 +121,20 @@ patches:
   target:
     group: security.istio.io
     kind: AuthorizationPolicy
+# The exec probe runs a mysql client, which overruns the 1 s default timeout
+# under node CPU pressure and restarts a healthy database.
+- patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/livenessProbe/timeoutSeconds
+      value: 5
+  target:
+    kind: Deployment
+    name: katib-mysql
+# Upstream requests 500m for a controller that idles at a few millicores.
+- patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/resources/requests/cpu
+      value: 20m
+  target:
+    kind: Deployment
+    name: jobset-controller-manager
