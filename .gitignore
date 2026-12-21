@@ -7,6 +7,9 @@ Thumbs.db
 secrets/bootstrap.yaml
 # Runtime secrets files
 *.env
+# Non-secret compose config for the NetBird dashboard and proxy
+!core/cloud/bifrost/netbird/dashboard.env
+!core/cloud/bifrost/netbird/proxy.env
 *credentials*
 *.pem
 core/cloud/bifrost/.secrets.env

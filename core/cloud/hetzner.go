@@ -201,7 +201,9 @@ var bifrostEnvFiles = []struct {
 	{"netbird-proxy", []secretVar{{"NB_PROXY_TOKEN", "NB_PROXY_TOKEN", false}}},
 
 	// Reusable setup key (NetBird UI → Setup Keys) for the bifrost routing peer.
-	{"netbird-agent", []secretVar{{"NB_BIFROST_SETUP_KEY", "NB_SETUP_KEY", true}}},
+	// It can only be created once NetBird runs, so bootstrap.sh skips
+	// netbird-agent until it is set.
+	{"netbird-agent", []secretVar{{"NB_BIFROST_SETUP_KEY", "NB_SETUP_KEY", false}}},
 
 	// Substituted into netbird/config.yaml by bootstrap.sh (NetBird does not
 	// expand env vars there). Keys: openssl rand -base64 32; the owner password

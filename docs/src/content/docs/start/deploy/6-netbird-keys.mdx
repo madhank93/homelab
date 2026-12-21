@@ -21,7 +21,7 @@ Goal: Bifrost and the cluster peer join the mesh, and Bifrost reaches `192.168.1
    | Setup key `k8s-routing-peer` | `NETBIRD_SETUP_KEY` in OpenBao `secret/netbird` |
    | Personal access token | `NB_PROXY_TOKEN` in SOPS |
 
-2. Add `NB_BIFROST_SETUP_KEY` (replacing the placeholder) and `NB_PROXY_TOKEN` to SOPS, then redeploy. The bootstrap now starts `netbird-agent` and `netbird-proxy`.
+2. Add `NB_BIFROST_SETUP_KEY` and `NB_PROXY_TOKEN` to SOPS, then redeploy. The bootstrap now starts `netbird-agent` and `netbird-proxy`.
 
    ```sh frame="terminal"
    just sops-view secrets/bootstrap.sops.yaml

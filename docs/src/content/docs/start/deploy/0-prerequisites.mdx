@@ -67,7 +67,6 @@ VM sizes come from `cluster.nodes` in [`config.yml`](src:config/config.yml); the
    NB_RELAY_SECRET:               # openssl rand -base64 32
    NB_OWNER_PASSWORD:             # first NetBird login only
    OPENBAO_UNSEAL_KEY: placeholder   # real value in Phase 2
-   NB_BIFROST_SETUP_KEY: placeholder # real value in Phase 6
    ```
 
 </Steps>
@@ -78,10 +77,6 @@ VM sizes come from `cluster.nodes` in [`config.yml`](src:config/config.yml); the
 
 :::caution[NB_DATA_STORE_KEY is permanent]
 It encrypts the NetBird database. Changing it after the first deploy loses every peer registration.
-:::
-
-:::caution[NB_BIFROST_SETUP_KEY needs a value now]
-`hetzner.go` refuses to run while it is empty, but the real key only exists after Phase 6. A placeholder gets Phase 3 through; `netbird-agent` cannot join the mesh until it is replaced.
 :::
 
 ## Check
