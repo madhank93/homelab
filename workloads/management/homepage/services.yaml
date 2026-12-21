@@ -6,6 +6,13 @@
         href: https://pve.{{HOMEPAGE_VAR_DOMAIN}}:8006
         description: Hypervisor
         siteMonitor: https://pve.{{HOMEPAGE_VAR_DOMAIN}}:8006
+        # Read-only API token (PVEAuditor on /); its secret is OpenBao secret/homepage PVE_TOKEN.
+        widget:
+          type: proxmox
+          url: https://pve.{{HOMEPAGE_VAR_DOMAIN}}:8006
+          username: homepage@pve!homepage
+          password: "{{HOMEPAGE_VAR_PVE_TOKEN}}"
+          node: "{{HOMEPAGE_VAR_PVE_NODE}}"
     - Argo CD:
         icon: argo-cd.svg
         href: https://argocd.{{HOMEPAGE_VAR_DOMAIN}}

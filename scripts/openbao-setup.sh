@@ -90,8 +90,8 @@ for role in $roles; do
 done
 
 # Keys must match the objects list of each app's kit.SecretProviderClass.
-# The NetBird key comes from its UI, so it starts as a random placeholder that
-# lets the CSI mount succeed; replace it with `kv patch` later.
+# The NetBird key and the Proxmox API token come from their UIs, so they start as
+# random placeholders that let the CSI mount succeed; replace them with `kv patch` later.
 echo "→ Seeding missing secrets (existing values are never changed)..."
 seed grafana ADMIN_PASSWORD "$(rand)"
 seed grafana OAUTH_CLIENT_SECRET "${GRAFANA_OAUTH_CLIENT_SECRET:?missing from secrets/bootstrap.sops.yaml}"
@@ -107,6 +107,7 @@ seed cs2 RCON_PASSWORD "$(rand)"
 seed cs2 JOIN_PASSWORD "$(rand)"
 seed homepage AUTH_SECRET "$(rand)"
 seed homepage OAUTH_CLIENT_SECRET "${HOMEPAGE_OAUTH_CLIENT_SECRET:?missing from secrets/bootstrap.sops.yaml}"
+seed homepage PVE_TOKEN "$(rand)"
 seed headlamp OIDC_CLIENT_SECRET "${KUBERNETES_OAUTH_CLIENT_SECRET:?missing from secrets/bootstrap.sops.yaml}"
 # AdGuard's config takes a bcrypt hash; the exporter logs in with the password.
 seed adguard ADMIN_PASSWORD "$(rand)"
@@ -119,5 +120,7 @@ cat <<'EOF'
 
 If netbird NETBIRD_SETUP_KEY was just created, replace it with the
 k8s-routing-peer setup key from the NetBird UI.
+If homepage PVE_TOKEN was just created, replace it with the secret of the
+Proxmox API token homepage@pve!homepage (PVEAuditor on /).
 Read values with: just openbao-get secret/<app> [KEY]
 EOF

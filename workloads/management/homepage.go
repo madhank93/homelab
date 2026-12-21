@@ -44,9 +44,10 @@ func NewHomepageChart(scope constructs.Construct, id string, namespace string) c
 		Data:     &data,
 	})
 
-	kit.SecretProviderClass(chart, "homepage-secrets", "homepage", []string{"AUTH_SECRET", "OAUTH_CLIENT_SECRET"}, "homepage-secrets",
+	kit.SecretProviderClass(chart, "homepage-secrets", "homepage", []string{"AUTH_SECRET", "OAUTH_CLIENT_SECRET", "PVE_TOKEN"}, "homepage-secrets",
 		kit.Sync{Object: "AUTH_SECRET", Key: "AUTH_SECRET"},
-		kit.Sync{Object: "OAUTH_CLIENT_SECRET", Key: "OAUTH_CLIENT_SECRET"})
+		kit.Sync{Object: "OAUTH_CLIENT_SECRET", Key: "OAUTH_CLIENT_SECRET"},
+		kit.Sync{Object: "PVE_TOKEN", Key: "PVE_TOKEN"})
 
 	// Read-only cluster access for the kubernetes widget (cluster and node usage).
 	k8s.NewKubeServiceAccount(chart, jsii.String("homepage-sa"), &k8s.KubeServiceAccountProps{
@@ -132,6 +133,7 @@ func NewHomepageChart(scope constructs.Construct, id string, namespace string) c
 							// The pod IP entry lets the kubelet probe pass the host check.
 							env("HOMEPAGE_ALLOWED_HOSTS", "$(MY_POD_IP):3000,"+host),
 							env("HOMEPAGE_VAR_DOMAIN", config.C.Domain),
+							env("HOMEPAGE_VAR_PVE_NODE", config.C.Proxmox.NodeName),
 							env("HOMEPAGE_AUTH_ENABLED", "true"),
 							env("HOMEPAGE_EXTERNAL_URL", "https://"+host),
 							env("HOMEPAGE_OIDC_ISSUER", "https://"+config.C.Host("auth")+"/application/o/homepage/"),
@@ -140,6 +142,7 @@ func NewHomepageChart(scope constructs.Construct, id string, namespace string) c
 							env("HOMEPAGE_OIDC_AUTO_LOGIN", "true"),
 							secretEnv("HOMEPAGE_AUTH_SECRET", "AUTH_SECRET"),
 							secretEnv("HOMEPAGE_OIDC_CLIENT_SECRET", "OAUTH_CLIENT_SECRET"),
+							secretEnv("HOMEPAGE_VAR_PVE_TOKEN", "PVE_TOKEN"),
 						},
 						ReadinessProbe: &k8s.Probe{
 							HttpGet: &k8s.HttpGetAction{
