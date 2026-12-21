@@ -53,7 +53,7 @@ func NewFalcoChart(scope constructs.Construct, id string, namespace string) cdk8
 				// Without a TTL the events fill the fixed 1Gi Redis volume; past
 				// half full Redis can no longer save, answers MISCONF, and the UI's
 				// wait-redis init container blocks forever.
-				"ttl": "7d",
+				"ttl": "2d",
 				// Empty user keeps the chart's admin:admin default out of the
 				// rendered Secret; the login comes from falcosidekick-ui-auth.
 				"user":           "",
@@ -64,6 +64,15 @@ func NewFalcoChart(scope constructs.Construct, id string, namespace string) cdk8
 				"resources": map[string]any{
 					"limits":   map[string]any{"cpu": "200m", "memory": "128Mi"},
 					"requests": map[string]any{"cpu": "50m", "memory": "64Mi"},
+				},
+				// Redis keeps the whole event store in memory; maxmemory sits below
+				// the limit so LRU eviction runs before the OOM killer does.
+				"redis": map[string]any{
+					"customConfig": []string{"maxmemory 384mb", "maxmemory-policy allkeys-lru"},
+					"resources": map[string]any{
+						"limits":   map[string]any{"cpu": "200m", "memory": "512Mi"},
+						"requests": map[string]any{"cpu": "50m", "memory": "256Mi"},
+					},
 				},
 			},
 			"resources": map[string]any{
