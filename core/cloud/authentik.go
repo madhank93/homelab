@@ -358,11 +358,11 @@ func lookupGrafanaAdmins(ctx *pulumi.Context, provider *authentik.Provider) (pul
 		if err != nil {
 			return nil, err
 		}
-		if len(res.Users) == 0 {
+		if len(res.Users) == 0 || res.Users[0].Pk == nil {
 			_ = ctx.Log.Warn("grafana_admins: no Authentik user "+email+" yet; log in once, then re-run", nil)
 			continue
 		}
-		grafanaAdmins = append(grafanaAdmins, pulumi.Float64(res.Users[0].Pk))
+		grafanaAdmins = append(grafanaAdmins, pulumi.Float64(*res.Users[0].Pk))
 	}
 	return grafanaAdmins, nil
 }
