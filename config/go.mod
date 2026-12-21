@@ -1,5 +1,5 @@
 module github.com/madhank93/homelab/config
 
-go 1.26.10
+go 1.26.12
 
 require go.yaml.in/yaml/v3 v3.0.4

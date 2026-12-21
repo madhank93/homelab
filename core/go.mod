@@ -1,6 +1,6 @@
 module github.com/madhank93/homelab/core
 
-go 1.26.10
+go 1.26.12
 
 require (
 	github.com/knadh/koanf/parsers/dotenv v1.1.0

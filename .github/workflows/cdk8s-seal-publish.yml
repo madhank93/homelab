@@ -58,7 +58,7 @@ jobs:
         env:
           GOWORK: "off"
         with:
-          version: v2.15.0  # keep in step with .mise.toml
+          version: v2.16.0  # keep in step with .mise.toml
           working-directory: config
           args: --config ../.golangci.yml
 
@@ -67,7 +67,7 @@ jobs:
         env:
           GOWORK: "off"
         with:
-          version: v2.15.0
+          version: v2.16.0
           working-directory: workloads
           args: --config ../.golangci.yml
 
