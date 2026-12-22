@@ -5,7 +5,7 @@ sidebar:
   order: 50
 ---
 
-Argo CD deploys every workload from the CDK8s output on the `v0.1.8-manifests` branch; Pulumi installs it once and creates the ApplicationSet. [Argo CD docs](https://argo-cd.readthedocs.io/).
+Argo CD deploys every workload from the CDK8s output on the `v0.1.9-manifests` branch; Pulumi installs it once and creates the ApplicationSet. [Argo CD docs](https://argo-cd.readthedocs.io/).
 
 | | |
 |---|---|
