@@ -41,7 +41,7 @@ func NewTrivyChart(scope constructs.Construct, id string, namespace string) cdk8
 			"enabled": true,
 		},
 		"operator": map[string]any{
-			"replicas":                1,
+			"replicas": 1,
 			// One scan at a time keeps scan-job CPU bursts small.
 			"scanJobsConcurrentLimit": 1,
 			"scanJobsRetryDelay":      "30s",
