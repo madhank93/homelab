@@ -64,9 +64,10 @@ data:
     compatibility:
       schema1:
         enabled: true
-  ctl-config.yml: |
+  ctl-config.yml: |+
     ---
     protocol: "http"
     port: 8080
     log_level: info
     registry_config: "/etc/registry/config.yml"
+

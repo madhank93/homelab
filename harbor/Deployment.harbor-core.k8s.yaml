@@ -27,8 +27,8 @@ spec:
     metadata:
       annotations:
         checksum/configmap: 468c796b07af88fd2b8d53c5e860afd6bb51c648ea8b8e469b1a748a156c3b00
-        checksum/secret: ae67744bbb51338e2855b2389cdfcdb1c26b21d3342615dd06ef79d2a365d0f3
-        checksum/secret-jobservice: 0f03887996e95fa748fa5216e8b6649cb536f638ed70c69cbb4e41f951f68b25
+        checksum/secret: 5b0ad22b273964a49b70f8661395eb5eeb5a9706fb5bc08037bcf554c1d88425
+        checksum/secret-jobservice: 4b4d502ee9c2e963831cfdabcdf34d0c70ee03660779999359f9dd35eb12c884
       labels:
         app: harbor
         app.kubernetes.io/component: core

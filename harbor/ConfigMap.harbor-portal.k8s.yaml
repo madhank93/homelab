@@ -14,7 +14,7 @@ metadata:
   name: harbor-portal
   namespace: harbor
 data:
-  nginx.conf: |
+  nginx.conf: |+
     worker_processes auto;
     pid /tmp/nginx.pid;
     events {
@@ -48,3 +48,4 @@ data:
             }
         }
     }
+

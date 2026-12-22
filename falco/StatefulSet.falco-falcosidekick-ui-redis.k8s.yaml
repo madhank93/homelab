@@ -55,11 +55,28 @@ spec:
             tcpSocket:
               port: 6379
             timeoutSeconds: 2
-          resources: {}
+          resources:
+            limits:
+              cpu: 200m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 256Mi
           volumeMounts:
             - mountPath: /data
               name: falco-falcosidekick-ui-redis-data
+            - mountPath: /redis-stack.conf
+              name: config
+              subPath: redis-stack.conf
       serviceAccountName: falco-falcosidekick-ui
+      volumes:
+        - configMap:
+            defaultMode: 292
+            items:
+              - key: redis-stack.conf
+                path: redis-stack.conf
+            name: falco-falcosidekick-ui-redis
+          name: config
   volumeClaimTemplates:
     - apiVersion: v1
       kind: PersistentVolumeClaim

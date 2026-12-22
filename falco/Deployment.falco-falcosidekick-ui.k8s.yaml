@@ -36,7 +36,7 @@ spec:
             - -r
             - falco-falcosidekick-ui-redis:6379
             - -t
-            - 7d
+            - 2d
             - -l
             - info
           envFrom:

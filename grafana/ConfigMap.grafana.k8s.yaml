@@ -42,7 +42,7 @@ data:
       name: VictoriaLogs
       type: loki
       url: http://victoria-logs-victoria-logs-single-server.victoria-logs.svc.cluster.local:9428/select
-  download_dashboards.sh: |
+  download_dashboards.sh: |+
     #!/usr/bin/env sh
     set -eufo pipefail
     mkdir -p /var/lib/grafana/dashboards/default
@@ -64,6 +64,7 @@ data:
       "https://grafana.com/api/dashboards/12239/revisions/2/download" \
           | sed -E '/-- .* --/! s/\$\{?DS_PROMETHEUS\}?/VictoriaMetrics/g' \
     > "/var/lib/grafana/dashboards/public/nvidia-dcgm.json"
+      
   grafana.ini: |
     [analytics]
     check_for_updates = true

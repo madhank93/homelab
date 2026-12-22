@@ -28,3 +28,6 @@ data:
       sleep 3
     done
     exit 1
+  redis-stack.conf: |-
+    maxmemory 384mb
+    maxmemory-policy allkeys-lru

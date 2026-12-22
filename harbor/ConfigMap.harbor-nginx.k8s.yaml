@@ -14,7 +14,7 @@ metadata:
   name: harbor-nginx
   namespace: harbor
 data:
-  nginx.conf: |
+  nginx.conf: |+
     worker_processes auto;
     pid /tmp/nginx.pid;
 
@@ -131,3 +131,4 @@ data:
         }
       }
     }
+

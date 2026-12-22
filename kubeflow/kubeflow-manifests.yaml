@@ -92565,7 +92565,7 @@ spec:
           limits:
             memory: 4Gi
           requests:
-            cpu: 500m
+            cpu: 20m
             memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
@@ -93101,6 +93101,7 @@ spec:
           failureThreshold: 10
           initialDelaySeconds: 10
           periodSeconds: 5
+          timeoutSeconds: 5
         name: katib-mysql
         ports:
         - containerPort: 3306
