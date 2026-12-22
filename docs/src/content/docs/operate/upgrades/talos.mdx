@@ -40,7 +40,7 @@ just talos-upgrade 192.168.1.224 gpu false  # skip the drain
 The recipe refuses the wrong schematic for a node (`pcie_ids` in `config/config.yml` marks the GPU worker), asks before rebooting, waits for `talosctl health`, then runs `just longhorn-repair-iscsi`. Never pass `--preserve`: it forces the deprecated MachineService upgrade path, whose metal installer rejects these configs.
 
 <Aside type="danger" title="Drain deadlock">
-Longhorn gives each instance-manager a PDB allowing zero disruptions while a volume is attached, and a single-instance CNPG cluster (`n8n-pg`) can never release its only pod. The drain burns its timeout and `talosctl` exits **before** rebooting, leaving the node cordoned and un-upgraded. Pass `drain=false` for the GPU worker and for whichever worker hosts `n8n-pg-1` (`kubectl get pod -n n8n n8n-pg-1 -o wide`). If it already happened: re-run with `false`, then `kubectl uncordon <node>`.
+Longhorn gives each instance-manager a PDB allowing zero disruptions while a volume is attached, and a single-instance CNPG cluster (`n8n-pg`) can never release its only pod. The drain burns its timeout and `talosctl` exits **before** rebooting, leaving the node cordoned and un-upgraded. Any worker with an attached Longhorn volume hits it, which in practice is every worker: pass `drain=false` for all of them and let Longhorn rebuild after each reboot (wait for every attached volume to be `healthy` before the next node). If it already happened: `kubectl uncordon <node>`, then re-run with `false`.
 </Aside>
 
 ## Runbook
@@ -67,9 +67,9 @@ Longhorn gives each instance-manager a PDB allowing zero disruptions while a vol
 3. Upgrade the workers. Prove Longhorn attaches on the first before doing the rest. Public traffic drops while the node running `netbird-peer-0` reboots.
 
    ```bash frame="terminal"
-   just talos-upgrade 192.168.1.223
-   just talos-upgrade 192.168.1.222
-   just talos-upgrade 192.168.1.221
+   just talos-upgrade 192.168.1.223 base false
+   just talos-upgrade 192.168.1.222 base false
+   just talos-upgrade 192.168.1.221 base false
    ```
 
 4. Upgrade the GPU worker last: it gets a new NVIDIA driver build, and its PDBs need `drain=false`.
