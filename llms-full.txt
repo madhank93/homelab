@@ -888,7 +888,7 @@ flowchart LR
 
   Never add wt0 to Cilium devices
 
-  `wt0` is a NOARP/POINTOPOINT WireGuard interface with no Ethernet header. Cilium’s TC BPF program expects Ethernet frames, so on `wt0` it misparses every packet and drops it without a single monitor event, and the public path dies silently. Packets from `wt0` must instead leave through the kernel to the LAN NIC of the node that owns the Gateway IP, where Cilium runs on a real Ethernet interface.
+  `wt0` is a NOARP/POINTOPOINT WireGuard interface with no Ethernet header. With `wt0` as a Cilium device, packets were dropped without a single monitor event and the public path died silently. Packets from `wt0` must instead leave through the kernel to the LAN NIC of the node that owns the Gateway IP, where Cilium runs on a real Ethernet interface.
 
 * LAN
 
@@ -1159,17 +1159,17 @@ Generated from `config/config.yml` at build time.
 
 [Section titled “VM settings”](#vm-settings)
 
-| Setting             | Value                                                           | Why                                                                                            |
-| ------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Firmware / machine  | OVMF, q35                                                       | Required for PCIe passthrough                                                                  |
-| CPU type            | `host`                                                          | Exposes host CPU flags to the guest                                                            |
-| CPU units           | Control planes `1024`, workers `100`                            | The scheduler favours etcd and the API server when the host is contended                       |
-| Balloon floor       | Control planes 4 GiB, workers 8 GiB                             | Guaranteed memory; on worker4 it keeps CUDA-pinned memory resident                             |
-| Disk                | One `scsi0` disk on `local-lvm`, `virtio-scsi-single`, iothread | `install.disk: /dev/sda` relies on it being the only disk                                      |
-| `RebootAfterUpdate` | `false`                                                         | A config change must never restart every VM at once; nodes reboot one at a time via `talosctl` |
-| Pulumi `protect`    | `true`                                                          | Controllers are etcd members; unprotect explicitly to rebuild                                  |
+| Setting             | Value                                                                         | Why                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Firmware / machine  | OVMF, q35                                                                     | Required for PCIe passthrough                                                                                                 |
+| CPU type            | `host`                                                                        | Exposes host CPU flags to the guest                                                                                           |
+| CPU units           | Control planes `1024`, workers `100`                                          | The scheduler favours etcd and the API server when the host is contended                                                      |
+| Balloon floor       | Control planes and worker4 equal to memory, workers 1–3 8 GiB, labs VMs 4 GiB | Proxmox reclaims memory above the floor when host RAM runs short; etcd stays fixed, and passthrough pins all of worker4’s RAM |
+| Disk                | One `scsi0` disk on `local-lvm`, `virtio-scsi-single`, iothread               | `install.disk: /dev/sda` relies on it being the only disk                                                                     |
+| `RebootAfterUpdate` | `false`                                                                       | A config change must never restart every VM at once; nodes reboot one at a time via `talosctl`                                |
+| Pulumi `protect`    | `true`                                                                        | Controllers are etcd members; unprotect explicitly to rebuild                                                                 |
 
-The host has 92 GB RAM; 8 GB stays with Proxmox.
+The host has 92 GB RAM; 8 GB stays with Proxmox. The balloon floors must fit in the rest (`TestMemoryFloorsFitHost`); only memory above them is overcommitted. Memory settings apply when the VM process restarts (`qm reboot`), not on a guest reboot.
 
 ## Talos images
 
@@ -1558,24 +1558,33 @@ After restarting `netbird-agent`, `ip rule show` must list table `7120`, which c
 
 Check this table before any bump. Each row is a change that broke, or would have broken, this cluster.
 
-| Upgrade                   | Breaking change                                                                                                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Talos minor               | Default Kubernetes moves with it; Kubernetes is pinned separately and `k8s@` in `cdk8s.yaml` must match its minor                                                                                                                     |
-| Talos 1.13 → 1.14         | Defaults to Kubernetes 1.37, which Cilium does not support; leave workload isolation off (breaks Longhorn iSCSI)                                                                                                                      |
-| Cilium any                | `CiliumLoadBalancerIPPool` / `CiliumL2AnnouncementPolicy` field renames — check `cilium.go`                                                                                                                                           |
-| Cilium 1.18 → 1.19        | Datapath drops LB-IPAM traffic on unused ports; an LB IP equal to a node IP cuts that node off. Use 1.19.5+ and pass gate 4                                                                                                           |
-| Cilium 1.19 → 1.20        | Needs Gateway API CRDs v1.6.1+ applied first; keep the experimental channel while any TLSRoute `v1alpha2` reader remains                                                                                                              |
-| Grafana 10 → 11           | Angular plugins removed; datasource API changed                                                                                                                                                                                       |
-| Longhorn minor            | One minor at a time only                                                                                                                                                                                                              |
-| OpenBao 2.7               | Removes the `file` storage backend; image held on 2.6.x                                                                                                                                                                               |
-| NetBird any               | Server, reverse-proxy, agent and in-cluster peer on the identical version                                                                                                                                                             |
-| Authentik any             | Migration race: `bootstrap.sh` migrates first; if the health check times out, SSH in and force-migrate ([Bifrost](/operate/upgrades/bifrost/))                                                                                        |
-| Authentik 2026.5 → 2026.8 | Forwarded headers honoured only from `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (default `172.16.0.0/12` covers Traefik on `bifrost_net`). Refuses to skip a minor                                                                       |
-| netbird-agent restart     | Check `ip rule show \| grep 7120`; missing rules = restart the agent again                                                                                                                                                            |
-| Trivy any                 | `charts.trivy-operator` in `versions.yaml` drives the CRD bundle; the chart comes from `cdk8s.yaml`                                                                                                                                   |
-| ComfyUI any               | Needs a CUDA 12.8+ tag for sm_120; the `cu128` line is discontinued                                                                                                                                                                   |
-| n8n 1.x → 2.x             | One-way DB migration — dump the CNPG database first; Code node in task runners, Execute Command disabled, in-memory binary data removed                                                                                               |
-| Kubeflow 1.11 → 26.03     | Repo renamed to `kubeflow/community-distribution`; dashboard under `applications/dashboard/`, notebooks under `applications/notebooks-v1/`; Service `centraldashboard` → `dashboard`; two Deployments need deleting for new selectors |
+| Upgrade                         | Breaking change                                                                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Talos minor                     | Default Kubernetes moves with it; Kubernetes is pinned separately and `k8s@` in `cdk8s.yaml` must match its minor                                                                                                                     |
+| Talos 1.13 → 1.14               | Defaults to Kubernetes 1.37, which Cilium does not support; leave workload isolation off (breaks Longhorn iSCSI)                                                                                                                      |
+| Cilium any                      | `CiliumLoadBalancerIPPool` / `CiliumL2AnnouncementPolicy` field renames — check `cilium.go`                                                                                                                                           |
+| Cilium 1.18 → 1.19              | Datapath drops LB-IPAM traffic on unused ports; an LB IP equal to a node IP cuts that node off. Use 1.19.5+ and pass gate 4                                                                                                           |
+| Cilium 1.19 → 1.20              | Needs Gateway API CRDs v1.6.1+ applied first; keep the experimental channel while any TLSRoute `v1alpha2` reader remains                                                                                                              |
+| Grafana 10 → 11                 | Angular plugins removed; datasource API changed                                                                                                                                                                                       |
+| Longhorn minor                  | One minor at a time only                                                                                                                                                                                                              |
+| OpenBao 2.7                     | Removes the `file` storage backend; image held on 2.6.x                                                                                                                                                                               |
+| NetBird any                     | Server, reverse-proxy, agent and in-cluster peer on the identical version                                                                                                                                                             |
+| Authentik any                   | Migration race: `bootstrap.sh` migrates first; if the health check times out, SSH in and force-migrate ([Bifrost](/operate/upgrades/bifrost/))                                                                                        |
+| Authentik 2026.5 → 2026.8       | Forwarded headers honoured only from `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (default `172.16.0.0/12` covers Traefik on `bifrost_net`). Refuses to skip a minor                                                                       |
+| netbird-agent restart           | Check `ip rule show \| grep 7120`; missing rules = restart the agent again                                                                                                                                                            |
+| Trivy any                       | `charts.trivy-operator` in `versions.yaml` drives the CRD bundle; the chart comes from `cdk8s.yaml`                                                                                                                                   |
+| ComfyUI any                     | Needs a CUDA 12.8+ tag for sm_120; the `cu128` line is discontinued                                                                                                                                                                   |
+| n8n 1.x → 2.x                   | One-way DB migration — dump the CNPG database first; Code node in task runners, Execute Command disabled, in-memory binary data removed                                                                                               |
+| Kubeflow 1.11 → 26.03           | Repo renamed to `kubeflow/community-distribution`; dashboard under `applications/dashboard/`, notebooks under `applications/notebooks-v1/`; Service `centraldashboard` → `dashboard`; two Deployments need deleting for new selectors |
+| Argo CD 3.5 → 3.6               | Helm rejects JSON-schema `$ref` to external URLs; Server-Side Diff for SSA apps; `resource.selectors`-filtered resources are no longer applied. Check `argocd app diff`                                                               |
+| Longhorn 1.13.1                 | CSI controller gets cluster-wide Secret `get` unless `csi.allowControllerSecretAccess: false`, which is safe only while no StorageClass or PV uses controller-side Secret parameters                                                  |
+| VictoriaMetrics k8s-stack 0.101 | The dashboard sync job deletes the Kubernetes and node dashboards unless each is enabled under `defaultDashboards.dashboards`                                                                                                         |
+| Kyverno 1.20                    | A pre-upgrade hook fails on legacy `kyverno.io/v1` policies; write new policies as `policies.kyverno.io` kinds                                                                                                                        |
+| Kubeflow 26.03 → 26.10          | `ml-pipeline-ui` needs `strategy: Recreate` before sync, or server-side apply fails with `rollingUpdate: Forbidden`. Workspaces v2 ships Istio overlays only; Notebooks v1 is removed in 27.03                                        |
+| n8n 2.x → 3.x                   | The Migration Report exists only on 2.x: run it on the last 2.x and clear it before moving to 3.x. `binaryData/` is renamed `storage/` on first start; one-way DB migration                                                           |
+| Open WebUI 0.12 → 0.14          | One-way DB migration; snapshot `open-webui-data` first                                                                                                                                                                                |
+| Harbor 2.15 → 2.16              | DB schema migration; `pg_dump` harbor-database first                                                                                                                                                                                  |
+| Pulumi proxmoxve 8.7+           | Needs Go 1.27; held on 8.6 while the toolchain is on 1.26                                                                                                                                                                             |
 
 # CDK8s imports
 
@@ -1835,7 +1844,7 @@ The recipe refuses the wrong schematic for a node (`pcie_ids` in `config/config.
 
 Drain deadlock
 
-Longhorn gives each instance-manager a PDB allowing zero disruptions while a volume is attached, and a single-instance CNPG cluster (`n8n-pg`) can never release its only pod. The drain burns its timeout and `talosctl` exits **before** rebooting, leaving the node cordoned and un-upgraded. Pass `drain=false` for the GPU worker and for whichever worker hosts `n8n-pg-1` (`kubectl get pod -n n8n n8n-pg-1 -o wide`). If it already happened: re-run with `false`, then `kubectl uncordon <node>`.
+Longhorn gives each instance-manager a PDB allowing zero disruptions while a volume is attached, and a single-instance CNPG cluster (`n8n-pg`) can never release its only pod. The drain burns its timeout and `talosctl` exits **before** rebooting, leaving the node cordoned and un-upgraded. Any worker with an attached Longhorn volume hits it, which in practice is every worker: pass `drain=false` for all of them and let Longhorn rebuild after each reboot (wait for every attached volume to be `healthy` before the next node). If it already happened: `kubectl uncordon <node>`, then re-run with `false`.
 
 ## Runbook
 
@@ -1861,9 +1870,9 @@ Longhorn gives each instance-manager a PDB allowing zero disruptions while a vol
 3. Upgrade the workers. Prove Longhorn attaches on the first before doing the rest. Public traffic drops while the node running `netbird-peer-0` reboots.
 
    ```bash
-   just talos-upgrade 192.168.1.223
-   just talos-upgrade 192.168.1.222
-   just talos-upgrade 192.168.1.221
+   just talos-upgrade 192.168.1.223 base false
+   just talos-upgrade 192.168.1.222 base false
+   just talos-upgrade 192.168.1.221 base false
    ```
 
 4. Upgrade the GPU worker last: it gets a new NVIDIA driver build, and its PDBs need `drain=false`.
@@ -2121,15 +2130,15 @@ ApplicationSet `cots-applications` uses a git directory generator over `*` on th
 
 [Section titled “Configuration”](#configuration)
 
-| Setting                       | Value                                                                 | Why                                                                                                    |
-| ----------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Sync                          | `automated: {prune, selfHeal}` unless `argocd_manual_sync: true`      | Git is the only way to change the cluster; manual mode allows app-by-app rollout                       |
-| `ServerSideApply=true`        | ApplicationSet sync option                                            | Large CRDs exceed the 262 KB last-applied annotation limit                                             |
-| `CreateNamespace=true`        | ApplicationSet sync option                                            | Namespaces follow directory names                                                                      |
-| Image tag                     | Ahead of the chart’s default                                          | Fixes server-side diff reporting fields removed by other managers as drift; drop once a chart ships it |
-| `server.insecure`             | `true`, Service `ClusterIP`                                           | TLS terminates at the Gateway                                                                          |
-| `global.networkPolicy.create` | `false`                                                               | Chart default flipped to true; Cilium would enforce unreviewed policies                                |
-| Repo server timeouts          | `KUSTOMIZE_REMOTE_FETCH_TIMEOUT=180`, `reposerver.exec.timeout: 180s` | The Kubeflow manifests repo is too large for the defaults                                              |
+| Setting                       | Value                                                                 | Why                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Sync                          | `automated: {prune, selfHeal}` unless `argocd_manual_sync: true`      | Git is the only way to change the cluster; manual mode allows app-by-app rollout       |
+| `ServerSideApply=true`        | ApplicationSet sync option                                            | Large CRDs exceed the 262 KB last-applied annotation limit                             |
+| `CreateNamespace=true`        | ApplicationSet sync option                                            | Namespaces follow directory names                                                      |
+| Image tag                     | Ahead of the chart’s default                                          | `versions.yaml` pins the Argo CD patch release; drop once the chart default reaches it |
+| `server.insecure`             | `true`, Service `ClusterIP`                                           | TLS terminates at the Gateway                                                          |
+| `global.networkPolicy.create` | `false`                                                               | Chart default flipped to true; Cilium would enforce unreviewed policies                |
+| Repo server timeouts          | `KUSTOMIZE_REMOTE_FETCH_TIMEOUT=180`, `reposerver.exec.timeout: 180s` | The Kubeflow manifests repo is too large for the defaults                              |
 
 ### ignoreDifferences
 
@@ -2144,7 +2153,7 @@ ApplicationSet `cots-applications` uses a git directory generator over `*` on th
 
 StatefulSet VCT drift needs the global rule
 
-With server-side diff, per-Application `jqPathExpressions` apply only to the dry-run result, not the live object, so StatefulSet VCT fields stay OutOfSync. The `resource.customizations.ignoreDifferences.apps_StatefulSet` entry in `argocd-cm` strips them from both sides.
+Kubernetes adds `apiVersion`, `kind` and `spec.volumeMode` to every StatefulSet volumeClaimTemplate, and CDK8s renders none of them, so without an ignore rule each StatefulSet stays OutOfSync. The `resource.customizations.ignoreDifferences.apps_StatefulSet` entry in `argocd-cm` ignores all three for every StatefulSet. Any field left off the list keeps the app OutOfSync.
 
 Bootstrap Secrets `openbao/openbao-unseal-key` and `cert-manager/cloudflare-api-token` carry `Prune=false` so Argo CD never deletes them.
 
@@ -3166,8 +3175,8 @@ This is the only page that carries version numbers. `just docs-check` re-reads e
 
 | Software             | Version | Managed by           | Pinned in                                                                                |
 | -------------------- | ------- | -------------------- | ---------------------------------------------------------------------------------------- |
-| Talos Linux          | v1.14.5 | Pulumi               | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml) |
-| Kubernetes           | 1.36.6  | Talos machine config | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml) |
+| Talos Linux          | v1.14.8 | Pulumi               | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml) |
+| Kubernetes           | 1.36.8  | Talos machine config | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml) |
 | Kubernetes API types | 1.36.0  | CDK8s                | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)    |
 
 Kubernetes is pinned separately from Talos, which would otherwise default to a newer minor than Cilium supports; `just talos-upgrade-k8s` rolls it out — see [Talos upgrades](/operate/upgrades/talos/). The CDK8s API types must stay on the cluster’s minor. The NVIDIA driver comes from the Talos `-production` system extensions and moves with the Talos release.
@@ -3178,14 +3187,14 @@ Kubernetes is pinned separately from Talos, which would otherwise default to a n
 
 | Software                                                      | Version      | Pinned in                                                                                                                         |
 | ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Traefik                                                       | v3.7.16      | [`core/cloud/bifrost/docker-compose.yml`](https://github.com/madhank93/homelab/blob/v0.1.8/core/cloud/bifrost/docker-compose.yml) |
-| NetBird (server, agent, proxy)                                | 0.80.0       | same                                                                                                                              |
-| NetBird dashboard                                             | v2.94.0      | same                                                                                                                              |
-| Authentik                                                     | 2026.8.5     | same                                                                                                                              |
-| PostgreSQL (Authentik)                                        | 16.15-alpine | same                                                                                                                              |
-| Gatus (uptime)                                                | v5.37.0      | same                                                                                                                              |
-| Authentik Pulumi provider (Terraform `goauthentik/authentik`) | 2026.8.2     | [`core/Pulumi.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/core/Pulumi.yaml)                                           |
-| Pulumi `terraform-provider` bridge                            | 1.0.2        | same                                                                                                                              |
+| Traefik                                                       | v3.8.3       | [`core/cloud/bifrost/docker-compose.yml`](https://github.com/madhank93/homelab/blob/v0.1.8/core/cloud/bifrost/docker-compose.yml) |
+| NetBird (server, agent, proxy)                                | 0.85.2       | same                                                                                                                              |
+| NetBird dashboard                                             | v2.103.1     | same                                                                                                                              |
+| Authentik                                                     | 2026.11.1    | same                                                                                                                              |
+| PostgreSQL (Authentik)                                        | 16.16-alpine | same                                                                                                                              |
+| Gatus (uptime)                                                | v5.38.0      | same                                                                                                                              |
+| Authentik Pulumi provider (Terraform `goauthentik/authentik`) | 2026.11.0    | [`core/Pulumi.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/core/Pulumi.yaml)                                           |
+| Pulumi `terraform-provider` bridge                            | 1.5.1        | same                                                                                                                              |
 
 ## Platform
 
@@ -3193,13 +3202,13 @@ Kubernetes is pinned separately from Talos, which would otherwise default to a n
 
 Installed by Pulumi with `just core platform up`, not GitOps: these bootstrap the cluster that runs everything else.
 
-| Software         | Version | Pinned in                                                                                                                                                                                       |
-| ---------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cilium           | 1.20.4  | [`core/platform/cilium.go`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/cilium.go)                                                                                           |
-| Gateway API CRDs | v1.6.3  | [`core/platform/manifests/gateway-api-v1.6.3-experimental-install.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/manifests/gateway-api-v1.6.3-experimental-install.yaml) |
-| Argo CD (chart)  | 10.10.5 | [`core/platform/argocd.go`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/argocd.go)                                                                                           |
-| Argo CD (image)  | v3.5.6  | same — runs ahead of the chart, see [Argo CD upgrades](/operate/upgrades/argocd/)                                                                                                               |
-| cert-manager     | v1.21.3 | [`core/platform/cert_manager.go`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/cert_manager.go)                                                                               |
+| Software         | Version  | Pinned in                                                                                                                                                                                       |
+| ---------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cilium           | 1.20.6   | [`core/platform/cilium.go`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/cilium.go)                                                                                           |
+| Gateway API CRDs | v1.6.3   | [`core/platform/manifests/gateway-api-v1.6.3-experimental-install.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/manifests/gateway-api-v1.6.3-experimental-install.yaml) |
+| Argo CD (chart)  | 10.20.12 | [`core/platform/argocd.go`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/argocd.go)                                                                                           |
+| Argo CD (image)  | v3.6.7   | same — runs ahead of the chart, see [Argo CD upgrades](/operate/upgrades/argocd/)                                                                                                               |
+| cert-manager     | v1.22.0  | [`core/platform/cert_manager.go`](https://github.com/madhank93/homelab/blob/v0.1.8/core/platform/cert_manager.go)                                                                               |
 
 The Gateway API CRDs are vendored rather than fetched on every apply — see [Cilium](/platform/cilium/).
 
@@ -3215,9 +3224,9 @@ Synthesized by CDK8s and delivered by Argo CD. Charts with a generated typed pac
 
 | Software                    | Chart              | Pinned in                                                                                                     |
 | --------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Longhorn                    | 1.13.0             | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                         |
-| CloudNativePG               | 0.29.1             | [`workloads/databases/cnpg.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/databases/cnpg.go) |
-| PostgreSQL (n8n-pg operand) | 18.6-system-trixie | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                      |
+| Longhorn                    | 1.13.1             | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                         |
+| CloudNativePG               | 0.30.0             | [`workloads/databases/cnpg.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/databases/cnpg.go) |
+| PostgreSQL (n8n-pg operand) | 18.7-system-trixie | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                      |
 
 ### Secrets
 
@@ -3226,8 +3235,8 @@ Synthesized by CDK8s and delivered by Argo CD. Charts with a generated typed pac
 | Software                   | Version | Pinned in                                                                                                             |
 | -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
 | OpenBao (chart)            | 0.30.4  | [`workloads/secrets/openbao.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/secrets/openbao.go)       |
-| OpenBao (image)            | 2.6.5   | same — server, CSI agent and unseal sidecar; held on 2.6.x for the `file` storage backend                             |
-| Secrets Store CSI Driver   | 1.6.1   | [`workloads/secrets/csi_driver.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/secrets/csi_driver.go) |
+| OpenBao (image)            | 2.6.6   | same — server, CSI agent and unseal sidecar; held on 2.6.x for the `file` storage backend                             |
+| Secrets Store CSI Driver   | 1.6.2   | [`workloads/secrets/csi_driver.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/secrets/csi_driver.go) |
 | pause (`secret-sync` pods) | 3.10    | [`workloads/kit/kit.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/kit/kit.go)                       |
 
 ### Observability
@@ -3236,14 +3245,14 @@ Synthesized by CDK8s and delivered by Argo CD. Charts with a generated typed pac
 
 | Software                        | Chart             | Pinned in                                                                                                                                     |
 | ------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| VictoriaMetrics k8s-stack       | 0.96.0            | [`workloads/observability/victoria_metrics.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/observability/victoria_metrics.go) |
-| VictoriaMetrics operator CRDs   | 0.68.1            | same                                                                                                                                          |
-| kube-prometheus-stack CRDs      | 82.0.1            | same                                                                                                                                          |
-| VictoriaLogs                    | 0.13.10           | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
-| Grafana                         | 14.0.1            | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
-| Grafana (image)                 | 13.2.5-distroless | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                                      |
-| OpenTelemetry Collector         | 0.176.0           | [`workloads/observability/otel_collector.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/observability/otel_collector.go)     |
-| OpenTelemetry Collector (image) | 0.162.0           | same                                                                                                                                          |
+| VictoriaMetrics k8s-stack       | 0.101.0           | [`workloads/observability/victoria_metrics.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/observability/victoria_metrics.go) |
+| VictoriaMetrics operator CRDs   | 0.69.0            | same                                                                                                                                          |
+| kube-prometheus-stack CRDs      | 96.9.1            | same                                                                                                                                          |
+| VictoriaLogs                    | 0.13.15           | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
+| Grafana                         | 15.5.0            | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
+| Grafana (image)                 | 13.4.0-distroless | [`versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                                      |
+| OpenTelemetry Collector         | 0.185.0           | [`workloads/observability/otel_collector.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/observability/otel_collector.go)     |
+| OpenTelemetry Collector (image) | 0.167.0           | same                                                                                                                                          |
 | Metrics Server                  | 3.14.0            | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
 
 VMAlertmanager ships inside the VictoriaMetrics k8s-stack chart and has no separate pin.
@@ -3254,10 +3263,10 @@ VMAlertmanager ships inside the VictoriaMetrics k8s-stack chart and has no separ
 
 | Software                    | Chart  | Pinned in                                                                                                     |
 | --------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
-| Falco                       | 9.2.1  | [`workloads/security/falco.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/security/falco.go) |
-| Kyverno                     | 3.9.2  | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                         |
-| Trivy Operator (chart)      | 0.37.0 | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                         |
-| Trivy Operator (CRD bundle) | 0.37.0 | [`workloads/security/trivy.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/security/trivy.go) |
+| Falco                       | 9.2.2  | [`workloads/security/falco.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/security/falco.go) |
+| Kyverno                     | 3.10.0 | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                         |
+| Trivy Operator (chart)      | 0.39.0 | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                         |
+| Trivy Operator (CRD bundle) | 0.39.0 | [`workloads/security/trivy.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/security/trivy.go) |
 
 Trivy has two pins: the chart comes from the typed package, while the CRD bundle is downloaded by URL from the release named in `config/versions.yaml`. Bump both together.
 
@@ -3265,19 +3274,20 @@ Trivy has two pins: the chart comes from the typed package, while the CRD bundle
 
 [Section titled “Applications”](#applications)
 
-| Software                    | Version   | Pinned in                                                                                                                                     |
-| --------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Harbor                      | 1.19.4    | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
-| Headlamp                    | 0.45.0    | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
-| Homepage                    | v2.7.0    | [`config/versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                               |
-| n8n (chart)                 | 2.1.1     | [`workloads/automation/n8n.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/automation/n8n.go)                                 |
-| n8n (image)                 | 2.45.5    | same                                                                                                                                          |
-| Reloader                    | 2.2.19    | [`workloads/support/reloader.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/support/reloader.go)                             |
-| AdGuard Home                | v0.107.80 | [`config/versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                               |
-| AdGuard exporter            | v1.2.3    | same                                                                                                                                          |
-| NetBird peer                | 0.80.0    | [`workloads/networking/netbird_peer.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/networking/netbird_peer.go)               |
-| Kubeflow                    | 26.03.1   | [`workloads/ai/kubeflow/kustomization.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/ai/kubeflow/kustomization.yaml)       |
-| notebook-gateway-controller | v1        | [`workloads/ai/notebook_gateway_controller.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/ai/notebook_gateway_controller.go) |
+| Software                    | Version | Pinned in                                                                                                                                     |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harbor                      | 1.20.0  | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
+| Headlamp                    | 0.46.0  | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                         |
+| Homepage                    | v2.10.0 | [`config/versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                               |
+| n8n (chart)                 | 2.1.1   | [`workloads/automation/n8n.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/automation/n8n.go)                                 |
+| n8n (image)                 | 2.50.17 | same                                                                                                                                          |
+| Reloader                    | 2.2.21  | [`workloads/support/reloader.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/support/reloader.go)                             |
+| Descheduler                 | 0.37.0  | [`workloads/support/descheduler.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/support/descheduler.go)                       |
+| AdGuard Home                | v1.0.3  | [`config/versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                               |
+| AdGuard exporter            | v1.2.3  | same                                                                                                                                          |
+| NetBird peer                | 0.85.2  | [`workloads/networking/netbird_peer.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/networking/netbird_peer.go)               |
+| Kubeflow                    | 26.10.0 | [`workloads/ai/kubeflow/kustomization.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/ai/kubeflow/kustomization.yaml)       |
+| notebook-gateway-controller | v1      | [`workloads/ai/notebook_gateway_controller.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/ai/notebook_gateway_controller.go) |
 
 ### AI and GPU
 
@@ -3285,11 +3295,11 @@ Trivy has two pins: the chart comes from the typed package, while the CRD bundle
 
 | Software             | Version                      | Pinned in                                                                                                                                 |
 | -------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Ollama (chart)       | 1.88.0                       | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                     |
-| NVIDIA Device Plugin | 0.20.1                       | [`workloads/hardware/nvidia_gpu_operator.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/hardware/nvidia_gpu_operator.go) |
-| DCGM Exporter        | 4.8.4                        | same                                                                                                                                      |
-| ComfyUI              | cu130-megapak-pt211-20260812 | [`workloads/ai/comfyui.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/ai/comfyui.go)                                     |
-| Open WebUI           | v0.12.5                      | [`config/versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                           |
+| Ollama (chart)       | 1.98.0                       | [`cdk8s.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/cdk8s.yaml)                                                     |
+| NVIDIA Device Plugin | 0.20.2                       | [`workloads/hardware/nvidia_gpu_operator.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/hardware/nvidia_gpu_operator.go) |
+| DCGM Exporter        | 4.10.0                       | same                                                                                                                                      |
+| ComfyUI              | cu130-megapak-pt211-20261215 | [`workloads/ai/comfyui.go`](https://github.com/madhank93/homelab/blob/v0.1.8/workloads/ai/comfyui.go)                                     |
+| Open WebUI           | v0.14.3                      | [`config/versions.yaml`](https://github.com/madhank93/homelab/blob/v0.1.8/config/versions.yaml)                                           |
 
 Ollama’s image tag is unset so it tracks the chart’s appVersion; the chart is the pin. ComfyUI’s tag encodes its CUDA line: the card is Blackwell (sm_120) and needs CUDA 12.8 or newer.
 
@@ -3644,7 +3654,6 @@ VM sizes come from `cluster.nodes` in [`config.yml`](https://github.com/madhank9
    NB_RELAY_SECRET:               # openssl rand -base64 32
    NB_OWNER_PASSWORD:             # first NetBird login only
    OPENBAO_UNSEAL_KEY: placeholder   # real value in Phase 2
-   NB_BIFROST_SETUP_KEY: placeholder # real value in Phase 6
    ```
 
 Back up the age key
@@ -3654,10 +3663,6 @@ Back up the age key
 NB_DATA_STORE_KEY is permanent
 
 It encrypts the NetBird database. Changing it after the first deploy loses every peer registration.
-
-NB_BIFROST_SETUP_KEY needs a value now
-
-`hetzner.go` refuses to run while it is empty, but the real key only exists after Phase 6. A placeholder gets Phase 3 through; `netbird-agent` cannot join the mesh until it is replaced.
 
 ## Check
 
@@ -3935,7 +3940,7 @@ Goal: Bifrost and the cluster peer join the mesh, and Bifrost reaches `192.168.1
    | Setup key `k8s-routing-peer` | `NETBIRD_SETUP_KEY` in OpenBao `secret/netbird` |
    | Personal access token        | `NB_PROXY_TOKEN` in SOPS                        |
 
-2. Add `NB_BIFROST_SETUP_KEY` (replacing the placeholder) and `NB_PROXY_TOKEN` to SOPS, then redeploy. The bootstrap now starts `netbird-agent` and `netbird-proxy`.
+2. Add `NB_BIFROST_SETUP_KEY` and `NB_PROXY_TOKEN` to SOPS, then redeploy. The bootstrap now starts `netbird-agent` and `netbird-proxy`.
 
    ```sh
    just sops-view secrets/bootstrap.sops.yaml
@@ -4791,7 +4796,7 @@ A single-replica CS2 dedicated server on the [joedwards32/cs2](https://github.co
 | Server cfg             | init container copies the ConfigMap into `game/csgo/cfg`           | The entrypoint runs `sed -i` over cfg files, which fails on a read-only mount                        |
 | Resources              | requests `2000m` / `2Gi`, limits `4000m` / `4Gi`                   |                                                                                                      |
 
-OpenBao keys at `secret/cs2`: `RCON_PASSWORD`, `JOIN_PASSWORD`, seeded by `just openbao-setup` and mirrored into the `cs2-secrets` Secret.
+OpenBao keys at `secret/cs2`: `RCON_PASSWORD`, `JOIN_PASSWORD`, seeded by `just openbao-setup` and mounted as files by the CSI driver. An init container appends both to the gamemode server cfg, which the server runs last on map load, so neither password appears in the server’s command line. Restart the pod after changing either one.
 
 ### Server settings
 
