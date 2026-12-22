@@ -2108,7 +2108,7 @@ Two Pulumi stacks build the cluster and its base services; from then on Argo CD 
 
 > Bootstrapped by Pulumi; one ApplicationSet turns every directory on the manifests branch into an Application.
 
-Argo CD deploys every workload from the CDK8s output on the `v0.1.8-manifests` branch; Pulumi installs it once and creates the ApplicationSet. [Argo CD docs](https://argo-cd.readthedocs.io/).
+Argo CD deploys every workload from the CDK8s output on the `v0.1.9-manifests` branch; Pulumi installs it once and creates the ApplicationSet. [Argo CD docs](https://argo-cd.readthedocs.io/).
 
 |           |                                                                                                           |
 | --------- | --------------------------------------------------------------------------------------------------------- |
@@ -3450,7 +3450,7 @@ Pass each step’s gate before the next. Kubernetes ends on 1.36.6. Runbooks: [U
 4. **Gateway API CRDs, then Cilium 1.19.10, then 1.20.4** as three applies with the four gates between each. See [Cilium](/operate/upgrades/cilium/).
 5. **Argo CD and cert-manager**: `just core platform up` on unmodified HEAD.
 6. **Grafana org**: `just grafana-init` before the Grafana change syncs. Then set `argocd_manual_sync: true` and apply.
-7. **Repoint Argo CD** to `v0.1.8-manifests`, `just argocd-sync openbao`, delete `openbao-0` (OnDelete), then `just openbao-setup`. Sync Falco now.
+7. **Repoint Argo CD** to this release’s manifests branch, `just argocd-sync openbao`, delete `openbao-0` (OnDelete), then `just openbao-setup`. Sync Falco now.
 8. **Workloads by risk** with `just argocd-sync <app>`: low → storage (CNPG, then Longhorn) → observability → Ollama → Kubeflow (delete `jobset-controller-manager` and `profiles-deployment`) → n8n → CS2.
 9. **Verify Falco**, then set `argocd_manual_sync: false` and apply.
 10. **Bifrost**: `just core hetzner preview` (no server replace), then `up`.
