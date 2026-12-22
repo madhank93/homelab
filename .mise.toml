@@ -6,4 +6,4 @@ go = "1.26.12"
 golangci-lint = "2.16.0"
 # Within ±1 minor of config/versions.yaml kubernetes.version.
 kubectl = "1.36.8"
-pulumi = "3.282.0"
+pulumi = "3.267.0"
