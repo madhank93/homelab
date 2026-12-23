@@ -30,8 +30,8 @@ spec:
       annotations:
         checksum/configmap: b7a49cc7b5040239e946aabaa171fb132948e9380157213bc1bf5f2a6b1cc2f3
         checksum/configmap-env: f1a8b78d1e9b00f38c0ec0bb1c47a93a2519f10b5d4ef94fe9bcc8a421691dd4
-        checksum/secret: ef12a096e6544b81269b6663ed323b31741ef05b2a0dabaf0162fa2f81467fdf
-        checksum/secret-core: 0028b3d97d4d9ccd8bb48a141c3ad99bc9cbf272d1121da122923dc196ed30c9
+        checksum/secret: 57590f55ffa79049a14f775ceadd84f7a26af9491038e1212f5fd7d0cfcf8431
+        checksum/secret-core: 3be227a6203b1127de5508a76a3ff9a799feaa937deeb2d4057eaae8dc6a28b1
       labels:
         app: harbor
         app.kubernetes.io/component: jobservice
