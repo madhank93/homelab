@@ -61,7 +61,7 @@ labs_test:
   ip: 192.168.1.240
   cores: 8
   memory: 16384
-  balloon: 4096
+  balloon: 8192
   os_disk: 80
   zfs_disk: 100
   image_url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2
