@@ -185,7 +185,7 @@ func NewCS2Chart(scope constructs.Construct, id string, namespace string) cdk8s.
 						},
 						Resources: &k8s.ResourceRequirements{
 							Requests: &map[string]k8s.Quantity{
-								"cpu":    k8s.Quantity_FromString(jsii.String("2000m")),
+								"cpu":    k8s.Quantity_FromString(jsii.String("500m")),
 								"memory": k8s.Quantity_FromString(jsii.String("2Gi")),
 							},
 							Limits: &map[string]k8s.Quantity{
